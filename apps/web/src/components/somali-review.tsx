@@ -1,0 +1,397 @@
+"use client";
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import packets from "@/lib/review-prompts";
+import { emptyRatings, type Review, type ReviewRecord } from "@/lib/somali-review";
+import styles from "./somali-review.module.css";
+
+function download(data: Review) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+  );
+  a.download = data.packet + "-" + data.receipt + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+export function SomaliReview() {
+  const [index, setIndex] = useState(0);
+  const [so, setSo] = useState(true);
+  const t = (somali: string, en: string) => (so ? somali : en);
+  return (
+    <section className={styles.wrap} lang={so ? "so" : "en"}>
+      <div className={styles.line}>
+        <strong>QAAMUUSAI / V5.1</strong>
+        <button type="button" onClick={() => setSo(!so)}>
+          {so ? "English" : "Af Soomaali"}
+        </button>
+      </div>
+      <h1>{t("Qiimee tarjumaadaha", "Review Somali translations")}</h1>
+      <p>
+        {t(
+          "Macnuhu ma sax baa? Adigu sidaas ma u odhan lahayd? Lahjadaha kala duwan waa la aqbalayaa. Looma baahna akoon.",
+          "Is the meaning right? Would you say it this way? Regional variants are welcome. No account needed.",
+        )}
+      </p>
+      <div className={styles.line}>
+        {packets.map((p, i) => (
+          <button
+            type="button"
+            key={p.packet}
+            aria-pressed={i === index}
+            onClick={() => setIndex(i)}
+          >
+            {i === 0
+              ? t("Jawaabaha AI · 5", "AI answers · 5")
+              : t("Tusaalooyinka · 6", "Teaching pairs · 6")}
+          </button>
+        ))}
+      </div>
+      {packets.map((p, i) => (
+        <div key={p.packet} hidden={i !== index}>
+          <ReviewForm index={i} t={t} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function ReviewForm({ index, t }: { index: number; t: (so: string, en: string) => string }) {
+  const pack = packets[index],
+    n = pack.items.length;
+  const [fields, setFields] = useState(() => emptyRatings(pack));
+  const [pos, move] = useState(0);
+  const [permission, allow] = useState(false);
+  const [future, train] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [sent, setSent] = useState("");
+  const [failed, setFailed] = useState<{ status: number; payload: Review } | null>(null);
+  const item = pack.items[pos];
+  const any = Object.values(fields).some((x) => x.trim());
+  function change(key: string, val: string) {
+    setFields((old) => ({ ...old, [key]: val }));
+    setFailed(null);
+  }
+  function step(i: number) {
+    move(i);
+    requestAnimationFrame(() => document.getElementById("prompt-" + index)?.focus());
+  }
+  async function submit() {
+    if (!permission || !any || saving) return;
+    const payload: Review = failed?.payload ?? {
+      schema: "qaamuus-review-1",
+      synthetic: false,
+      receipt: crypto.randomUUID(),
+      packet: pack.packet,
+      version: pack.version,
+      fields,
+      consent: { private_review: true, future_training: future },
+    };
+    setSaving(true);
+    try {
+      const res = await fetch("/api/somali-reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok && (await res.json()).receipt === payload.receipt) setSent(payload.receipt);
+      else setFailed({ status: res.status, payload });
+    } catch {
+      setFailed({ status: 0, payload });
+    } finally {
+      setSaving(false);
+    }
+  }
+  if (sent)
+    return (
+      <div className={styles.card} role="status">
+        <h2>{t("Waad mahadsan tahay!", "Thank you!")}</h2>
+        <p>
+          {t(
+            "Qiimayntaadii waa la helay. Kaydso lambarkan haddii aad rabto inaad ka noqoto.",
+            "Review received. Keep this receipt to request withdrawal.",
+          )}
+        </p>
+        <code>{sent}</code> · <Link href="/privacy">{t("Xogtaada", "Privacy")}</Link>
+      </div>
+    );
+  return (
+    <>
+      <p>
+        {t(
+          "Qiyaastii 5–8 daqiiqo. Waxaadan hubin ka gudub. Waxaad diri kartaa inta aad buuxisay.",
+          "About 5–8 minutes. Skip anything uncertain. You can submit a partial review.",
+        )}
+      </p>
+      <div className={styles.card}>
+        <div className={styles.line}>
+          <strong>
+            {t("Su’aal", "Question")} {pos + 1} / {n}
+          </strong>
+          <progress value={pos + 1} max={n} />
+        </div>
+        <h2 tabIndex={-1} id={"prompt-" + index} lang="en">
+          {item.question.replace("Translate into Somali: ", "")}
+        </h2>
+        <p>
+          {t("0 = khalad · 1 = qayb ahaan sax · 2 = fiican", "0 = poor · 1 = partial · 2 = good")}
+        </p>
+        {item.answers.map((a) => (
+          <fieldset key={a.code} className={styles.answer} disabled={saving}>
+            <legend lang="so">
+              <b>{a.code}</b> {a.text}
+            </legend>
+            <div className={styles.line}>
+              {(["meaning", "fluency"] as const).map((k) => {
+                const field = a.code + "-" + k;
+                return (
+                  <label key={k}>
+                    {k === "meaning" ? t("Macnaha", "Meaning") : t("Habka hadalka", "Naturalness")}{" "}
+                    <select value={fields[field]} onChange={(e) => change(field, e.target.value)}>
+                      <option value="">—</option>
+                      {[0, 1, 2].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+        <label>
+          {t("Sixid ama faallo (ikhtiyaari)", "Correction or comment (optional)")}
+          <textarea
+            rows={2}
+            maxLength={1200}
+            disabled={saving}
+            value={fields[item.tag + "-note"]}
+            onChange={(e) => change(item.tag + "-note", e.target.value)}
+            placeholder={t("Qor sida aad u odhan lahayd…", "How would you say it?")}
+          />
+        </label>
+        <div className={styles.line}>
+          <button disabled={pos === 0 || saving} onClick={() => step(pos - 1)}>
+            {t("Dib", "Previous")}
+          </button>
+          {pos < n - 1 ? (
+            <button disabled={saving} onClick={() => step(pos + 1)}>
+              {t("Xiga", "Next")} →
+            </button>
+          ) : (
+            <span>{t("Su’aashii ugu dambaysay", "Last question")}</span>
+          )}
+        </div>
+      </div>
+      <p>
+        {t(
+          "Ha qorin xog qofeed. Maamulka oo keliya ayaa arki kara jawaabaha.",
+          "Leave out personal information. Only administrators can see responses.",
+        )}{" "}
+        <Link href="/privacy">{t("Asturnaanta", "Privacy")}</Link>
+      </p>
+      <label className={styles.tick}>
+        <input
+          type="checkbox"
+          checked={permission}
+          disabled={saving}
+          onChange={(e) => {
+            allow(e.target.checked);
+            setFailed(null);
+          }}
+        />
+        {t(
+          "Waxaan oggolahay in qiimayntayda la kaydiyo oo si gaar ah loo eego.",
+          "I agree to private storage and review of my feedback.",
+        )}
+      </label>
+      {index === 1 ? (
+        <label className={styles.tick}>
+          <input
+            type="checkbox"
+            checked={future}
+            disabled={saving}
+            onChange={(e) => {
+              train(e.target.checked);
+              setFailed(null);
+            }}
+          />
+          {t(
+            "Ikhtiyaari. Sixitaankayga waxaa loo adeegsan karaa tababarka AI marka si gooni ah loo hubiyo.",
+            "Optional. My corrections may be used for future model training after separate review.",
+          )}
+        </label>
+      ) : (
+        <p>
+          {t(
+            "Qiimayntan looma adeegsanayo tababarka AI.",
+            "These ratings are for evaluation only.",
+          )}
+        </p>
+      )}
+      <button className={styles.primary} disabled={!permission || !any || saving} onClick={submit}>
+        {saving ? t("Waa la dirayaa…", "Sending…") : t("Dir qiimaynta", "Submit review")}
+      </button>
+      {failed && (
+        <div role="alert">
+          <p>
+            {failed.status === 429
+              ? t("Fadlan sug 15 daqiiqo.", "Please wait 15 minutes.")
+              : failed.status === 409
+                ? t(
+                    "Lambarkan hore ayaa loo isticmaalay.",
+                    "This receipt has already been submitted.",
+                  )
+                : t(
+                    "Dirista lama xaqiijin. Mar kale isku day ama kaydso faylka.",
+                    "Submission unconfirmed. Retry or save a local copy.",
+                  )}
+          </p>
+          <button onClick={() => download(failed.payload)}>{t("Kaydi JSON", "Save JSON")}</button>
+        </div>
+      )}
+    </>
+  );
+}
+
+type Inbox = { rows: ReviewRecord[]; more: boolean };
+export function ReviewInbox() {
+  const [labels, setLabels] = useState<Record<string, string[]>>({});
+  const [keyMessage, setKeyMessage] = useState("");
+  async function loadKey(file?: File) {
+    if (!file) return;
+    try {
+      if (file.size > 50000) throw Error();
+      const parsed = JSON.parse(await file.text());
+      const checked: Record<string, string[]> = {};
+      for (const answer of packets[0].items.flatMap((item) => item.answers)) {
+        const names = parsed[answer.code];
+        if (
+          !Array.isArray(names) ||
+          !names.length ||
+          !names.every((n) => typeof n === "string" && n.length <= 50)
+        )
+          throw Error();
+        checked[answer.code] = names;
+      }
+      setLabels(checked);
+      setKeyMessage("Labels loaded locally. Reload this page to hide them.");
+    } catch {
+      setLabels({});
+      setKeyMessage("Choose the matching V5.1 key file.");
+    }
+  }
+  const [page, setPage] = useState(0);
+  const [data, setData] = useState<Inbox | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, refresh] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/somali-reviews?page=" + page, { cache: "no-store", signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw Error();
+        const result = await res.json();
+        if (!controller.signal.aborted) setData(result);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [page, retry]);
+  function go(i: number) {
+    setData(null);
+    setFailed(false);
+    setPage(i);
+    refresh((v) => v + 1);
+  }
+  return (
+    <section className={styles.wrap}>
+      <h2>Somali review inbox</h2>
+      <p>
+        Private, unverified submissions. Keep blind feedback out of training. Assess teacher
+        corrections separately before reuse.
+      </p>
+      <button onClick={() => go(0)}>Refresh inbox</button>
+      {data && (
+        <p>
+          <label>
+            Optional local answer key (JSON, stays in this tab){" "}
+            <input
+              type="file"
+              accept=".json"
+              onChange={(event) => void loadKey(event.target.files?.[0])}
+            />
+          </label>
+        </p>
+      )}
+      <p role="status">{keyMessage}</p>
+      {failed ? (
+        <p role="alert">Could not load reviews. Check administrator access and database setup.</p>
+      ) : !data ? (
+        <p role="status">Loading reviews…</p>
+      ) : (
+        <>
+          {!data.rows.length && <p>No submissions on this page.</p>}
+          {data.rows.map((row) => {
+            const pack = packets.find((p) => p.packet === row.packet && p.version === row.version);
+            const { created_at, ...payload } = row;
+            return (
+              <details key={row.receipt} className={styles.card}>
+                <summary>
+                  {new Date(created_at).toLocaleString()} · {row.packet} · {row.receipt}
+                </summary>
+                <p>
+                  {row.consent.future_training
+                    ? "Permission for future training after separate review"
+                    : "Private evaluation only"}
+                </p>
+                {pack ? (
+                  pack.items.map((item) => {
+                    const note = row.fields[item.tag + "-note"];
+                    const rated = item.answers.filter(
+                      (a) => row.fields[a.code + "-meaning"] || row.fields[a.code + "-fluency"],
+                    );
+                    if (!note && !rated.length) return null;
+                    return (
+                      <div key={item.tag} className={styles.answer}>
+                        <strong>{item.question}</strong>
+                        {item.answers
+                          .filter((a) => note || rated.includes(a))
+                          .map((a) => (
+                            <p key={a.code}>
+                              <b>
+                                {a.code} ·{" "}
+                                {labels[a.code]?.join(", ") ??
+                                  (a.code.startsWith("T") ? "Teacher draft" : "Blind answer")}
+                              </b>{" "}
+                              — {a.text}
+                              <br />
+                              Meaning {row.fields[a.code + "-meaning"] || "—"} · Naturalness{" "}
+                              {row.fields[a.code + "-fluency"] || "—"}
+                            </p>
+                          ))}
+                        {note && <p>Reviewer note · {note}</p>}
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p>Archived version. Use the original review packet.</p>
+                )}
+                <button onClick={() => download(payload)}>Export private JSON</button>
+              </details>
+            );
+          })}
+          <div className={styles.line}>
+            <button disabled={page === 0} onClick={() => go(page - 1)}>
+              Previous
+            </button>
+            <button disabled={!data.more} onClick={() => go(page + 1)}>
+              Next
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

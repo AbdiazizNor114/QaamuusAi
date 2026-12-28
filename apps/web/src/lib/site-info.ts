@@ -32,6 +32,10 @@ export const publicPages = {
     description:
       "Somali text and speech datasets, models, training tools and benchmarks: our developer platform vision, roadmap and team needs.",
   },
+  review: {
+    title: "Review Somali translations | qaamuusAi",
+    description: "Help assess Somali translations and suggest corrections. No account required.",
+  },
   about: {
     title: "About | qaamuusAi",
     description:

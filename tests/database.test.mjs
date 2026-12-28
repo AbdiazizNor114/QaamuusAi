@@ -35,6 +35,7 @@ test("migrations, RLS and editorial transactions", async (t) => {
       "202610240001_contributor_requests.sql",
       "202610240002_contributor_background.sql",
       "202610240003_contributor_abuse_limits.sql",
+      "202612280001_somali_reviews.sql",
     ]) {
       await db.exec(
         await readFile(new URL(`../supabase/migrations/${migration}`, import.meta.url), "utf8"),
@@ -59,6 +60,38 @@ test("migrations, RLS and editorial transactions", async (t) => {
       await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id ?? ""]);
       await db.exec(`set role ${role}`);
     }
+    await t.test(
+      "Somali reviews are written by the service and visible only to technical administrators",
+      async () => {
+        const row = {
+          receipt: "10000000-0000-4000-8000-000000000088",
+          packet: "01-Priority-Blind",
+          version: "f".repeat(64),
+          consent: { private_review: true, future_training: false },
+          fields: { "Q01A-meaning": "1" },
+        };
+        const add = (input) =>
+          db.query("select public.submit_somali_review($1::jsonb,$2)", [
+            JSON.stringify(input),
+            "b".repeat(64),
+          ]);
+        await identity(null, "anon");
+        await assert.rejects(add(row));
+        await assert.rejects(db.query("select * from somali_reviews"));
+        await identity(null, "service_role");
+        await assert.rejects(
+          add({ ...row, consent: { private_review: true, future_training: true } }),
+        );
+        await add(row);
+        await assert.rejects(add(row));
+        await identity(reviewer);
+        await assert.rejects(add(row));
+        assert.equal((await db.query("select * from somali_reviews")).rows.length, 0);
+        await identity(admin);
+        assert.equal((await db.query("select * from somali_reviews")).rows.length, 1);
+        await db.exec("reset role");
+      },
+    );
     const content = {
       category: "vocabulary",
       term: "tijaabo",

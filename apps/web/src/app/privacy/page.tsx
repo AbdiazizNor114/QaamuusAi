@@ -4,7 +4,7 @@ export default function PrivacyPage() {
   return (
     <InformationPage title="Privacy notice">
       <p>
-        Last updated: 27 October 2026. QaamuusAi is a community project operated by Abdiaziz
+        Last updated: 28 December 2026. QaamuusAi is a community project operated by Abdiaziz
         Abdullahi. Contact <a href="mailto:hello@smidify.com">hello@smidify.com</a> about your
         information or account.
       </p>
@@ -18,6 +18,15 @@ export default function PrivacyPage() {
         Accounts contain an email, profile name and assigned roles. We store your contributions,
         sources, licensing evidence, discussions and review history. Published resources and their
         attribution are public. Workspace members see information permitted by their roles.
+      </p>
+      <h2>Somali translation reviews</h2>
+      <p>
+        With your permission we store scores, optional comments, consent choices, submission time
+        and a receipt for private assessment by technical administrators. No account is needed.
+        Please leave out personal details. Blind feedback is for evaluation only. Teacher
+        corrections require separate permission and assessment before training. We use temporary
+        request limits based on a keyed network identifier. Keep your receipt and contact us above
+        to request withdrawal or deletion.
       </p>
       <h2>Why we use it</h2>
       <p>

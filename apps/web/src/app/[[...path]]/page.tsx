@@ -16,6 +16,8 @@ const pages = [
   "login",
   "join",
   "admin/contributors",
+  "review",
+  "admin/somali-reviews",
   "reset-password",
   "dashboard",
   "dashboard/start",

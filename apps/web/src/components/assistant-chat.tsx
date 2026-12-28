@@ -1,12 +1,19 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Markdown from "react-markdown";
 import { ArrowRight, BookOpen, Code2, MessageCircle, Send, Users, X } from "lucide-react";
 import { findProjectNotes, type GuideNote } from "@/lib/project-guide";
 import type { ChatMessage } from "@/lib/chat-contract";
 type Exchange = { question: string; notes: GuideNote[] };
 export function AssistantChat() {
+  const path = usePathname();
+  if (path === "/review" || path.endsWith("/admin/somali-reviews")) return null;
+  return <ChatPanel />;
+}
+
+function ChatPanel() {
   const [open, setOpen] = useState(false),
     [draft, setDraft] = useState(""),
     [exchanges, setExchanges] = useState<Exchange[]>([]);

@@ -22,6 +22,7 @@ import { technologyTerms } from "@/lib/technology-terms";
 import { readTerminology } from "@/lib/terminology";
 import { ProposalNotes } from "./proposal-notes";
 import { BrandLogo } from "./brand-logo";
+import { SomaliReview } from "./somali-review";
 import { AIOverview } from "./ai-overview";
 
 const entry = z.object({
@@ -94,6 +95,7 @@ export function PublicSite({ page }: { page: string }) {
     if (selected) detailRef.current?.scrollIntoView({ block: "start" });
   }, [selected]);
   useEffect(() => {
+    if (page === "review") return;
     const controller = new AbortController();
     fetch("/api/public", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
@@ -109,7 +111,7 @@ export function PublicSite({ page }: { page: string }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [retry]);
+  }, [retry, page]);
   const tech = page === "technology";
   const publishedTerms = new Map<string, Catalog["entries"]>();
   for (const row of catalog.entries) {
@@ -194,6 +196,7 @@ export function PublicSite({ page }: { page: string }) {
         </span>
       </div>
       <main id="main-content" tabIndex={-1} className="commons-main">
+        {page === "review" && <SomaliReview />}
         {page === "ai" && <AIOverview />}
         {(page === "" || page === "datasets" || tech) && (
           <>
@@ -217,6 +220,9 @@ export function PublicSite({ page }: { page: string }) {
                     </a>
                     <Link href="/join">
                       Contribute an entry <ArrowUpRight size={16} />
+                    </Link>
+                    <Link href="/review">
+                      Review Somali translations <ArrowRight size={16} />
                     </Link>
                   </div>
                   <div className="commons-home-mark" aria-label="Af Soomaali">
@@ -991,6 +997,7 @@ export function PublicSite({ page }: { page: string }) {
         <div>
           <Link href="/about">Our goal</Link>
           <Link href="/ai">AI vision & roadmap</Link>
+          <Link href="/review">Review Somali translations</Link>
           <Link href="/developers">Developer access</Link>
           <Link href="/releases">Release history</Link>
           <Link href="/join">Contribute</Link>

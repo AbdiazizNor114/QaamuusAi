@@ -35,6 +35,7 @@ import { readTerminology, terminologySeed, writeTerminology } from "@/lib/termin
 import { TerminologyWorkspace } from "./terminology-workspace";
 import { ProposalNotes } from "./proposal-notes";
 import { SharedCommunityPanel } from "./shared-community-panel";
+import { ReviewInbox } from "./somali-review";
 import { ContributorRequestForm, ContributorRequests } from "./contributor-requests";
 import { PasswordForm } from "./password-form";
 import { WorkspaceStart } from "./workspace-start";
@@ -94,6 +95,7 @@ export function SharedWorkspace({ page }: { page: string }) {
     "dashboard/scholars": "Apply to review language resources and share your expertise.",
     "dashboard/articles": "Write, revise and review articles for the community.",
     "dashboard/releases": "Explore published versions and their licensed resources.",
+    "admin/somali-reviews": "Check private translation ratings and corrections.",
     "admin/contributors": "Review applicants’ backgrounds and invite new contributors.",
     "admin/roles": "Manage permissions with a clear record of every change.",
     login: "Welcome back. Sign in with the email address on your invitation.",
@@ -259,6 +261,7 @@ export function SharedWorkspace({ page }: { page: string }) {
     { href: "dashboard/articles", label: "Article proposals", Icon: NotebookPen },
     { href: "articles", label: "Articles", Icon: BookOpen },
     { href: "dashboard/releases", label: "Dataset releases", Icon: Package },
+    { href: "admin/somali-reviews", label: "Somali reviews", Icon: ListChecks },
     { href: "admin/contributors", label: "Contributor requests", Icon: UserCheck },
     { href: "admin/roles", label: "Role administration", Icon: Users },
   ];
@@ -639,6 +642,12 @@ export function SharedWorkspace({ page }: { page: string }) {
                   <Link href="/join">{tr("Request to contribute")}</Link>
                 </div>
               </section>
+            ) : page === "admin/somali-reviews" ? (
+              state.roles.includes("technical_admin") ? (
+                <ReviewInbox />
+              ) : (
+                <p>Administrator access required.</p>
+              )
             ) : page === "admin/contributors" ? (
               <ContributorRequests />
             ) : page === "dashboard/start" ? (

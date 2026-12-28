@@ -75,6 +75,9 @@ export function AIOverview() {
             <Link className="ai-primary" href="/join">
               Help build the foundation <ArrowRight size={16} aria-hidden="true" />
             </Link>
+            <Link href="/review">
+              Review Somali translations <ArrowRight size={16} aria-hidden="true" />
+            </Link>
             <Link href="#ai-roadmap">
               Explore the plan <ArrowRight size={16} aria-hidden="true" />
             </Link>

@@ -91,3 +91,29 @@ test("private inbox displays a review and exports the offline format", async ({ 
   const file = await pending;
   expect(JSON.parse(await readFile(await file.path(), "utf8"))).toEqual(row);
 });
+
+test("mobile original translations reset consent after each receipt", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 });
+  const flags: boolean[] = [];
+  await page.route("**/api/somali-reviews", (route) => {
+    const d = route.request().postDataJSON();
+    flags.push(d.consent.future_training);
+    return route.fulfill({ status: 201, json: { receipt: d.receipt } });
+  });
+  await page.goto("/review");
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  await page.getByRole("button", { name: "Add a translation" }).click();
+  for (const opt of [true, false]) {
+    await page.getByLabel(/English ·/).fill("Test sentence");
+    await page.getByLabel(/Af Soomaali ·/).fill("Tijaabo");
+    const send = page.getByRole("button", { name: "Submit translation" });
+    await expect(send).toBeDisabled();
+    await page.getByLabel(/I wrote both/).check();
+    const training = page.getByLabel(/Optional. QaamuusAI/);
+    await expect(training).not.toBeChecked();
+    if (opt) await training.check();
+    await send.click();
+    await page.getByRole("button", { name: "Add another" }).click();
+  }
+  expect(flags).toEqual([true, false]);
+});

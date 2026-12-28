@@ -13,7 +13,7 @@ export function emptyRatings(packet: Packet): Record<string, string> {
     ]),
   );
 }
-export const reviewSchema = z
+const ratingSchema = z
   .strictObject({
     schema: z.literal("qaamuus-review-1"),
     synthetic: z.literal(false),
@@ -40,5 +40,24 @@ export const reviewSchema = z
       expected.some((k) => Boolean(value.fields[k].trim()))
     );
   });
-export type Review = z.infer<typeof reviewSchema>;
+export const originalPacket = "03-Original-Translation";
+export const originalVersion = "64a73361faf573cd5bb62868341fe266a74ad4340548f7c5bc5c3cd26417f0d0";
+const sentence = z
+  .string()
+  .trim()
+  .min(2)
+  .max(400)
+  .regex(/\p{L}/u)
+  .refine((s) => !/[\p{Cc}\p{Cf}]/u.test(s));
+const originalSchema = z.strictObject({
+  schema: z.literal("qaamuus-review-1"),
+  synthetic: z.literal(false),
+  receipt: z.uuidv4(),
+  packet: z.literal(originalPacket),
+  version: z.literal(originalVersion),
+  consent: z.strictObject({ private_review: z.literal(true), future_training: z.boolean() }),
+  fields: z.strictObject({ english: sentence, somali: sentence }),
+});
+export const reviewSchema = z.union([ratingSchema, originalSchema]);
+export type Review = z.infer<typeof ratingSchema>;
 export type ReviewRecord = Review & { created_at: string };

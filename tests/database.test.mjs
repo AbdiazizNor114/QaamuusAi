@@ -36,6 +36,7 @@ test("migrations, RLS and editorial transactions", async (t) => {
       "202610240002_contributor_background.sql",
       "202610240003_contributor_abuse_limits.sql",
       "202612280001_somali_reviews.sql",
+      "202612280002_original_translations.sql",
     ]) {
       await db.exec(
         await readFile(new URL(`../supabase/migrations/${migration}`, import.meta.url), "utf8"),

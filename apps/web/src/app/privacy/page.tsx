@@ -21,12 +21,13 @@ export default function PrivacyPage() {
       </p>
       <h2>Somali translation reviews</h2>
       <p>
-        With your permission we store scores, optional comments, consent choices, submission time
-        and a receipt for private assessment by technical administrators. No account is needed.
-        Please leave out personal details. Blind feedback is for evaluation only. Teacher
-        corrections require separate permission and assessment before training. We use temporary
-        request limits based on a keyed network identifier. Keep your receipt and contact us above
-        to request withdrawal or deletion.
+        With your permission we store scores, optional comments, original English and Somali
+        sentences, consent choices, submission time and a receipt for private assessment by
+        technical administrators. No account is needed. Please leave out personal details. Blind
+        feedback is for evaluation only. Original sentence pairs and teacher corrections require
+        separate permission and assessment before training. We use temporary request limits based on
+        a keyed network identifier. Keep your receipt and contact us above to request withdrawal or
+        deletion.
       </p>
       <h2>Why we use it</h2>
       <p>

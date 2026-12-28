@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import packets from "@/lib/review-prompts";
-import { emptyRatings } from "@/lib/somali-review";
+import { emptyRatings, originalPacket, originalVersion } from "@/lib/somali-review";
 const { client, service } = vi.hoisted(() => ({ client: vi.fn(), service: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({ supabase: client }));
@@ -105,4 +105,29 @@ it("keeps answers and key private and exports the original receipt", async () =>
   expect(data.rows[0]).toMatchObject(r);
   expect(data.key).toBeUndefined();
   expect(db.rpc).toHaveBeenCalledWith("has_role", { wanted: "technical_admin" });
+});
+
+it("keeps original pairs separate and requires explicit privacy and training choices", async () => {
+  const rpc = vi.fn().mockResolvedValue({ error: null });
+  service.mockReturnValue({ rpc });
+  const pair = {
+    ...make(),
+    packet: originalPacket,
+    version: originalVersion,
+    fields: { english: "Test sentence", somali: "Tijaabo" },
+  };
+  for (const future_training of [false, true])
+    expect(
+      (await submit({ ...pair, consent: { private_review: true, future_training } })).status,
+    ).toBe(201);
+  for (const patch of [
+    { consent: { private_review: true } },
+    { consent: { private_review: false, future_training: true } },
+    { fields: { ...pair.fields, somali: "  " } },
+    { fields: { ...pair.fields, english: "x".repeat(401) } },
+    { fields: make().fields },
+    { version: make().version },
+  ])
+    expect((await submit({ ...pair, ...patch })).status).toBe(400);
+  expect(rpc).toHaveBeenCalledTimes(2);
 });

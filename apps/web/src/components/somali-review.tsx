@@ -2,7 +2,13 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import packets from "@/lib/review-prompts";
-import { emptyRatings, type Review, type ReviewRecord } from "@/lib/somali-review";
+import {
+  originalPacket,
+  originalVersion,
+  emptyRatings,
+  type Review,
+  type ReviewRecord,
+} from "@/lib/somali-review";
 import styles from "./somali-review.module.css";
 
 function download(data: Review) {
@@ -22,7 +28,7 @@ export function SomaliReview() {
   return (
     <section className={styles.wrap} lang={so ? "so" : "en"}>
       <div className={styles.line}>
-        <strong>QAAMUUSAI / V5.1</strong>
+        <strong>QAAMUUSAI / AF-SOOMAALI</strong>
         <button type="button" onClick={() => setSo(!so)}>
           {so ? "English" : "Af Soomaali"}
         </button>
@@ -47,6 +53,12 @@ export function SomaliReview() {
               : t("Tusaalooyinka · 6", "Teaching pairs · 6")}
           </button>
         ))}
+        <button type="button" aria-pressed={index === 2} onClick={() => setIndex(2)}>
+          {t("Ku dar tarjumaad", "Add a translation")}
+        </button>
+      </div>
+      <div hidden={index !== 2}>
+        <OriginalTranslation t={t} />
       </div>
       {packets.map((p, i) => (
         <div key={p.packet} hidden={i !== index}>
@@ -309,8 +321,8 @@ export function ReviewInbox() {
     <section className={styles.wrap}>
       <h2>Somali review inbox</h2>
       <p>
-        Private, unverified submissions. Keep blind feedback out of training. Assess teacher
-        corrections separately before reuse.
+        Private, unverified submissions. Keep blind feedback out of training. Assess original pairs
+        and teacher corrections separately before reuse.
       </p>
       <button onClick={() => go(0)}>Refresh inbox</button>
       {data && (
@@ -346,7 +358,20 @@ export function ReviewInbox() {
                     ? "Permission for future training after separate review"
                     : "Private evaluation only"}
                 </p>
-                {pack ? (
+                {row.packet === originalPacket && row.version === originalVersion ? (
+                  <div>
+                    <p>
+                      <strong>English</strong> · {row.fields.english}
+                    </p>
+                    <p lang="so">
+                      <strong>Af Soomaali</strong> · {row.fields.somali}
+                    </p>
+                    <p>
+                      Unverified original pair. Check authorship, privacy, meaning and held-out
+                      overlap before any training use.
+                    </p>
+                  </div>
+                ) : pack ? (
                   pack.items.map((item) => {
                     const note = row.fields[item.tag + "-note"];
                     const rated = item.answers.filter(
@@ -393,5 +418,168 @@ export function ReviewInbox() {
         </>
       )}
     </section>
+  );
+}
+
+function OriginalTranslation({ t }: { t: (so: string, en: string) => string }) {
+  const [english, en] = useState(""),
+    [somali, so] = useState("");
+  const [permission, allow] = useState(false),
+    [future, train] = useState(false);
+  const [saving, busy] = useState(false),
+    [receipt, done] = useState("");
+  const [error, fail] = useState(0);
+  const [retry, remember] = useState<Review | null>(null);
+  function changed() {
+    remember(null);
+    fail(0);
+  }
+  async function send() {
+    if (saving || !permission) return;
+    const payload: Review = retry ?? {
+      schema: "qaamuus-review-1",
+      synthetic: false,
+      receipt: crypto.randomUUID(),
+      packet: originalPacket,
+      version: originalVersion,
+      fields: { english: english.trim(), somali: somali.trim() },
+      consent: { private_review: true, future_training: future },
+    };
+    busy(true);
+    remember(payload);
+    fail(0);
+    try {
+      const res = await fetch("/api/somali-reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (
+        (res.status === 201 && (await res.json()).receipt === payload.receipt) ||
+        (retry && res.status === 409)
+      ) {
+        done(payload.receipt);
+        en("");
+        so("");
+        allow(false);
+        train(false);
+        remember(null);
+      } else fail(res.status);
+    } catch {
+      fail(503);
+    } finally {
+      busy(false);
+    }
+  }
+  if (receipt)
+    return (
+      <div className={styles.card} role="status">
+        <h2>{t("Waad mahadsan tahay!", "Thank you!")}</h2>
+        <p>
+          {t(
+            "Kaydso lambarkan si aad u codsan karto in tarjumaadda la tirtiro.",
+            "Keep this receipt to request withdrawal.",
+          )}
+        </p>
+        <code>{receipt}</code>
+        <p>
+          <Link href="/privacy">{t("Asturnaanta", "Privacy")}</Link>
+        </p>
+        <button onClick={() => done("")}>{t("Ku dar mid kale", "Add another")}</button>
+      </div>
+    );
+  return (
+    <div className={styles.card}>
+      <h2>{t("Qor jumlad aad adigu tarjuntay", "Contribute your own translation")}</h2>
+      <p>
+        {t(
+          "Qor jumlad gaaban oo ku saabsan nolol maalmeedka, dabadeed u tarjun Af-Soomaali. Adigu qor labada jumladood. Ha isticmaalin AI, qoraal aad soo guurisay ama xog qofeed.",
+          "Write a short everyday sentence and translate it into Somali. Write both yourself. Leave out personal details, copied text and AI output.",
+        )}
+      </p>
+      {(
+        [
+          ["English", english, en],
+          ["Af Soomaali", somali, so],
+        ] as const
+      ).map(([label, value, set]) => (
+        <label key={label}>
+          {label} · {value.length}/400
+          <textarea
+            lang={label === "English" ? "en" : "so"}
+            disabled={saving}
+            rows={3}
+            maxLength={400}
+            value={value}
+            onChange={(e) => {
+              changed();
+              set(e.target.value);
+            }}
+          />
+        </label>
+      ))}
+      <label className={styles.tick}>
+        <input
+          type="checkbox"
+          disabled={saving}
+          checked={permission}
+          onChange={(e) => {
+            changed();
+            allow(e.target.checked);
+          }}
+        />
+        {t(
+          "Anigaa qoray labada jumladood. Waxaan oggolahay in si gaar ah loo kaydiyo oo loo qiimeeyo.",
+          "I wrote both sentences and agree to private storage and review.",
+        )}
+      </label>
+      <label className={styles.tick}>
+        <input
+          type="checkbox"
+          disabled={saving}
+          checked={future}
+          onChange={(e) => {
+            changed();
+            train(e.target.checked);
+          }}
+        />
+        {t(
+          "Ikhtiyaari. Waxaan oggolahay in labada jumladood loo adeegsado tababarka QaamuusAI marka la hubiyo.",
+          "Optional. QaamuusAI may use both sentences for model training after verification.",
+        )}
+      </label>
+      <p>
+        <Link href="/privacy">
+          {t("Asturnaanta iyo ka noqoshada oggolaanshaha", "Privacy and withdrawal")}
+        </Link>
+      </p>
+      {error !== 0 && (
+        <p role="alert">
+          {error === 429
+            ? t("Sug 15 daqiiqo.", "Try again in 15 minutes.")
+            : error === 400
+              ? t(
+                  "Hubi labada jumladood. Midkiiba hal sadar ku qor.",
+                  "Check both sentences. Use one line each.",
+                )
+              : t(
+                  "Dirista lama xaqiijin. Mar kale isku day.",
+                  "Submission unconfirmed. Please retry.",
+                )}
+        </p>
+      )}
+      <button
+        type="button"
+        className={styles.primary}
+        onClick={send}
+        disabled={
+          saving ||
+          !permission ||
+          [english, somali].some((s) => s.trim().length < 2 || !/[a-z]/i.test(s))
+        }
+      >
+        {saving ? t("Waa la dirayaa…", "Sending…") : t("Dir tarjumaadda", "Submit translation")}
+      </button>
+    </div>
   );
 }

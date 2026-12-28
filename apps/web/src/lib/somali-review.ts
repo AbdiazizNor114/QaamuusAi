@@ -1,3 +1,4 @@
+import { byId, draftPacket, draftVersion } from "./everyday";
 import packets from "./review-prompts";
 import { z } from "zod";
 
@@ -58,6 +59,31 @@ const originalSchema = z.strictObject({
   consent: z.strictObject({ private_review: z.literal(true), future_training: z.boolean() }),
   fields: z.strictObject({ english: sentence, somali: sentence }),
 });
-export const reviewSchema = z.union([ratingSchema, originalSchema]);
+const draftSchema = originalSchema
+  .extend({
+    packet: z.literal(draftPacket),
+    version: z.literal(draftVersion),
+    fields: z.record(z.string().regex(/^V52-[a-f0-9]{10}$/), z.string().max(408)),
+  })
+  .refine(({ fields, consent }) => {
+    const votes = Object.entries(fields);
+    return (
+      votes.length === 5 &&
+      (!consent.future_training || votes.some(([, v]) => v.startsWith("correct:"))) &&
+      votes.every(([id, v]) => {
+        const draft = byId.get(id);
+        if (!draft) return false;
+        if (v === "approve" || v === "reject") return true;
+        const edit = v.slice(8);
+        return (
+          v.startsWith("correct:") &&
+          sentence.safeParse(edit).success &&
+          edit === edit.trim() &&
+          edit.normalize() !== draft.somali.trim().normalize()
+        );
+      })
+    );
+  });
+export const reviewSchema = z.union([ratingSchema, originalSchema, draftSchema]);
 export type Review = z.infer<typeof ratingSchema>;
 export type ReviewRecord = Review & { created_at: string };

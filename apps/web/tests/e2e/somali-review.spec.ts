@@ -69,11 +69,13 @@ test("private inbox displays a review and exports the offline format", async ({ 
     route.fulfill({
       json: {
         more: false,
+        progress: [{ id: "V52-fe8af811d3", approved: 2, corrected: 1, rejected: 0 }],
         rows: [{ ...row, created_at: "2026-12-28T00:00:00Z" }],
       },
     }),
   );
   await page.goto("/admin/somali-reviews");
+  await expect(page.getByText("1 / 500 reviewed")).toBeVisible();
   await page.locator("summary").filter({ hasText: row.receipt }).click();
   await expect(page.getByText(/Synthetic feedback/)).toBeVisible();
   await expect(page.getByText("Q01A · Blind answer")).toBeVisible();
@@ -116,4 +118,43 @@ test("mobile original translations reset consent after each receipt", async ({ p
     await page.getByRole("button", { name: "Add another" }).click();
   }
   expect(flags).toEqual([true, false]);
+});
+
+test("five drafts on mobile with correction and fresh batch", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 });
+  await page.route("**/api/somali-reviews", (route) => {
+    const d = route.request().postDataJSON();
+    expect(d.consent.future_training).toBe(true);
+    expect(Object.values(d.fields)).toEqual([
+      "correct:Tijaabo",
+      "reject",
+      "approve",
+      "approve",
+      "approve",
+    ]);
+    return route.fulfill({ status: 201, json: { receipt: d.receipt } });
+  });
+  await page.goto("/review");
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  await page.getByRole("button", { name: "Review 5 drafts" }).click();
+  const cards = page.locator("fieldset:visible");
+  await expect(cards).toHaveCount(5);
+  const before = await cards.locator("legend").allTextContents();
+  const send = page.getByRole("button", { name: "Submit 5 reviews" });
+  for (const [i, name] of ["Correct", "Reject", "Approve", "Approve", "Approve"].entries())
+    await cards.nth(i).getByRole("button", { name, exact: true }).click();
+  await page.getByLabel(/private storage and review of this batch/).check();
+  await expect(send).toBeDisabled();
+  await page.getByLabel(/Write the corrected/).fill("Tijaabo");
+  await page.getByLabel(/Optional. QaamuusAI may train/).check();
+  await expect(
+    page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).resolves.toBe(true);
+  await send.click();
+  await page.getByRole("button", { name: "Review another 5" }).click();
+  await expect(send).toBeDisabled();
+  const all = [...before, ...(await cards.locator("legend").allTextContents())].map((x) =>
+    x.slice(3),
+  );
+  expect(new Set(all).size).toBe(10);
 });

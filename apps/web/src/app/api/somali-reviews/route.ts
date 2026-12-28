@@ -1,3 +1,4 @@
+import { draftVersion } from "@/lib/everyday";
 import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
@@ -81,15 +82,18 @@ export async function GET(request: Request) {
     .order("receipt")
     .range(page * 20, page * 20 + 20);
   if (error || !data) return reply({ error: "Could not load reviews" }, 503);
+  const progress = await db
+    .from("everyday_progress")
+    .select("id,approved,corrected,rejected")
+    .eq("version", draftVersion);
   return reply({
+    progress: progress.error ? null : progress.data,
     more: data.length > 20,
-    rows: data
-      .slice(0, 20)
-      .map(({ private_review, future_training, ...row }) => ({
-        ...row,
-        consent: { private_review, future_training },
-        schema: "qaamuus-review-1",
-        synthetic: false,
-      })),
+    rows: data.slice(0, 20).map(({ private_review, future_training, ...row }) => ({
+      ...row,
+      consent: { private_review, future_training },
+      schema: "qaamuus-review-1",
+      synthetic: false,
+    })),
   });
 }

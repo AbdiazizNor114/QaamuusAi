@@ -71,6 +71,7 @@ it("keeps answers and key private and exports the original receipt", async () =>
     auth: { getUser: vi.fn() },
     rpc: vi.fn(),
     from: vi.fn(),
+    eq: vi.fn().mockResolvedValue({ data: [] }),
     select: vi.fn(),
     order: vi.fn(),
     range: vi.fn(),
@@ -130,4 +131,28 @@ it("keeps original pairs separate and requires explicit privacy and training cho
   ])
     expect((await submit({ ...pair, ...patch })).status).toBe(400);
   expect(rpc).toHaveBeenCalledTimes(2);
+});
+
+import { byId, draftPacket, draftVersion, shuffle } from "@/lib/everyday";
+it("validates the frozen collection and exact five decisions", async () => {
+  const deck = shuffle();
+  expect(new Set(deck.map((d) => d.id)).size).toBe(500);
+  const rpc = vi.fn().mockResolvedValue({ error: null });
+  service.mockReturnValue({ rpc });
+  const fields = Object.fromEntries(deck.slice(0, 5).map((d) => [d.id, "approve"]));
+  const r = { ...make(), packet: draftPacket, version: draftVersion, fields };
+  expect((await submit(r)).status).toBe(201);
+  const consent = { private_review: true, future_training: true };
+  expect((await submit({ ...r, consent })).status).toBe(400);
+  for (const v of ["correct:", "correct:" + byId.get(deck[0].id)?.somali, "bad"]) {
+    expect((await submit({ ...r, fields: { ...fields, [deck[0].id]: v } })).status).toBe(400);
+  }
+  expect(
+    (await submit({ ...r, fields: { ...fields, [deck[0].id]: "correct:Tijaabo" }, consent }))
+      .status,
+  ).toBe(201);
+  expect((await submit({ ...r, fields: { ...fields, [deck[5].id]: "reject" } })).status).toBe(400);
+  expect((await submit({ ...r, fields: { ...fields, "V52-ffffffffff": "reject" } })).status).toBe(
+    400,
+  );
 });

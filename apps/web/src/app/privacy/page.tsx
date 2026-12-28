@@ -23,11 +23,12 @@ export default function PrivacyPage() {
       <p>
         With your permission we store scores, optional comments, original English and Somali
         sentences, consent choices, submission time and a receipt for private assessment by
-        technical administrators. No account is needed. Please leave out personal details. Blind
-        feedback is for evaluation only. Original sentence pairs and teacher corrections require
-        separate permission and assessment before training. We use temporary request limits based on
-        a keyed network identifier. Keep your receipt and contact us above to request withdrawal or
-        deletion.
+        technical administrators. No account is needed. Please leave out personal details. We also
+        store decisions and edits for batches of five drafts. Training permission for those edits is
+        optional and applies only after verification. Blind feedback is for evaluation only.
+        Original sentence pairs and teacher corrections require separate permission and assessment
+        before training. We use temporary request limits based on a keyed network identifier. Keep
+        your receipt and contact us above to request withdrawal or deletion.
       </p>
       <h2>Why we use it</h2>
       <p>

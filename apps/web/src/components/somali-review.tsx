@@ -9,6 +9,8 @@ import {
   type Review,
   type ReviewRecord,
 } from "@/lib/somali-review";
+import { DraftForm, DraftSummary, DraftDetails } from "./everyday";
+import { draftPacket, draftVersion, type Counts } from "@/lib/everyday";
 import styles from "./somali-review.module.css";
 
 function download(data: Review) {
@@ -23,6 +25,7 @@ function download(data: Review) {
 
 export function SomaliReview() {
   const [index, setIndex] = useState(0);
+  const [started, start] = useState(false);
   const [so, setSo] = useState(true);
   const t = (somali: string, en: string) => (so ? somali : en);
   return (
@@ -56,7 +59,18 @@ export function SomaliReview() {
         <button type="button" aria-pressed={index === 2} onClick={() => setIndex(2)}>
           {t("Ku dar tarjumaad", "Add a translation")}
         </button>
+        <button
+          type="button"
+          aria-pressed={index === 3}
+          onClick={() => {
+            start(true);
+            setIndex(3);
+          }}
+        >
+          {t("Qiimee 5 jumladood", "Review 5 drafts")}
+        </button>
       </div>
+      <div hidden={index !== 3}>{started && <DraftForm t={t} />}</div>
       <div hidden={index !== 2}>
         <OriginalTranslation t={t} />
       </div>
@@ -267,7 +281,7 @@ function ReviewForm({ index, t }: { index: number; t: (so: string, en: string) =
   );
 }
 
-type Inbox = { rows: ReviewRecord[]; more: boolean };
+type Inbox = { progress?: Counts[] | null; rows: ReviewRecord[]; more: boolean };
 export function ReviewInbox() {
   const [labels, setLabels] = useState<Record<string, string[]>>({});
   const [keyMessage, setKeyMessage] = useState("");
@@ -325,6 +339,7 @@ export function ReviewInbox() {
         and teacher corrections separately before reuse.
       </p>
       <button onClick={() => go(0)}>Refresh inbox</button>
+      {data && <DraftSummary counts={data.progress} />}
       {data && (
         <p>
           <label>
@@ -358,7 +373,9 @@ export function ReviewInbox() {
                     ? "Permission for future training after separate review"
                     : "Private evaluation only"}
                 </p>
-                {row.packet === originalPacket && row.version === originalVersion ? (
+                {row.packet === draftPacket && row.version === draftVersion ? (
+                  <DraftDetails fields={row.fields} />
+                ) : row.packet === originalPacket && row.version === originalVersion ? (
                   <div>
                     <p>
                       <strong>English</strong> · {row.fields.english}

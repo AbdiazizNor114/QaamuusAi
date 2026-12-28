@@ -37,6 +37,7 @@ test("migrations, RLS and editorial transactions", async (t) => {
       "202610240003_contributor_abuse_limits.sql",
       "202612280001_somali_reviews.sql",
       "202612280002_original_translations.sql",
+      "202612280003_everyday_reviews.sql",
     ]) {
       await db.exec(
         await readFile(new URL(`../supabase/migrations/${migration}`, import.meta.url), "utf8"),
@@ -83,13 +84,28 @@ test("migrations, RLS and editorial transactions", async (t) => {
         await assert.rejects(
           add({ ...row, consent: { private_review: true, future_training: true } }),
         );
+        const batch = {
+          ...row,
+          packet: "04-Everyday-V52",
+          receipt: "10000000-0000-4000-8000-000000000091",
+          fields: { a: "approve", b: "reject", c: "correct:new", d: "approve", e: "approve" },
+        };
+        await assert.rejects(add({ ...batch, fields: { a: "approve" } }));
+        await add(batch);
+        await add({ ...batch, receipt: "10000000-0000-4000-8000-000000000092" });
         await add(row);
         await assert.rejects(add(row));
         await identity(reviewer);
         await assert.rejects(add(row));
         assert.equal((await db.query("select * from somali_reviews")).rows.length, 0);
+        assert.equal((await db.query("select * from everyday_progress")).rows.length, 0);
         await identity(admin);
-        assert.equal((await db.query("select * from somali_reviews")).rows.length, 1);
+        assert.equal((await db.query("select * from somali_reviews")).rows.length, 3);
+        const counts = (await db.query("select * from everyday_progress order by id")).rows;
+        assert.equal(counts.length, 5);
+        assert.equal(Number(counts[0].approved), 2);
+        assert.equal(Number(counts[1].rejected), 2);
+        assert.equal(Number(counts[2].corrected), 2);
         await db.exec("reset role");
       },
     );

@@ -1,4 +1,6 @@
 "use client";
+import { CatalogDrafts, DraftLinks } from "./catalog-drafts";
+import { termDrafts, type Section } from "@/lib/catalog-drafts";
 import { LanguageReport } from "./language-report";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -96,7 +98,7 @@ export function PublicSite({ page }: { page: string }) {
     if (selected) detailRef.current?.scrollIntoView({ block: "start" });
   }, [selected]);
   useEffect(() => {
-    if (page === "review") return;
+    if (page === "review" || page.startsWith("drafts/")) return;
     const controller = new AbortController();
     fetch("/api/public", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
@@ -130,7 +132,7 @@ export function PublicSite({ page }: { page: string }) {
   const terms = technologyTerms.filter(
     (row) =>
       (category === "all" || row.category === category) &&
-      `${row.english} ${(publishedTerms.get(row.id) ?? []).map((entry) => entry.term).join(" ")}`
+      `${row.english} ${publishedTerms.has(row.id) ? "" : (termDrafts.get(row.id)?.somali ?? "")} ${(publishedTerms.get(row.id) ?? []).map((entry) => entry.term).join(" ")}`
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
@@ -197,7 +199,15 @@ export function PublicSite({ page }: { page: string }) {
         </span>
       </div>
       <main id="main-content" tabIndex={-1} className="commons-main">
-        {page === "review" && <SomaliReview />}
+        {page.startsWith("drafts/") && (
+          <CatalogDrafts key={page} section={page.split("/")[1] as Section} />
+        )}
+        {page === "review" && (
+          <>
+            <DraftLinks />
+            <SomaliReview />
+          </>
+        )}
         {page === "ai" && <AIOverview />}
         {(page === "" || page === "datasets" || tech) && (
           <>
@@ -313,6 +323,7 @@ export function PublicSite({ page }: { page: string }) {
                 ))}
               </section>
             )}
+            <DraftLinks />
             <div className="commons-list-heading" id="published-entries">
               <h2>{tech ? "Technology terminology" : "Published entries"}</h2>
               <span>{tech ? terms.length : items.length} entries</span>
@@ -391,9 +402,17 @@ export function PublicSite({ page }: { page: string }) {
                               <ArrowUpRight size={15} aria-hidden="true" />
                             </button>
                           ))}
-                          {!publishedTerms.has(row.id) && (
-                            <span className="commons-pending">Needs translation</span>
-                          )}
+                          {!publishedTerms.has(row.id) &&
+                            (termDrafts.has(row.id) ? (
+                              <Link href={"/drafts/terminology#" + row.id}>
+                                {termDrafts.get(row.id)?.project
+                                  ? "Project suggestion"
+                                  : "AI draft"}{" "}
+                                · {termDrafts.get(row.id)?.somali} · Review
+                              </Link>
+                            ) : (
+                              <span className="commons-pending">Needs translation</span>
+                            ))}
                           <div>
                             <LanguageReport seed={row.id} label={row.english} />
                           </div>

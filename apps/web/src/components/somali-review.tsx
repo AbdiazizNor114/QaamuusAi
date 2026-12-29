@@ -1,4 +1,5 @@
 "use client";
+import { drafts } from "@/lib/catalog-drafts";
 import { reportPacket } from "@/lib/language-report";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -341,6 +342,9 @@ export function ReviewInbox() {
     <section className={styles.wrap}>
       <h2>Somali review inbox</h2>
       <p>
+        Vocabulary, grammar and terminology draft decisions appear under pending language reports.
+      </p>
+      <p>
         Private, unverified submissions. Keep blind feedback out of training. Assess original pairs
         and teacher corrections separately before reuse.
       </p>
@@ -384,8 +388,13 @@ export function ReviewInbox() {
             return (
               <details key={row.receipt} className={styles.card}>
                 <summary>
-                  {new Date(created_at).toLocaleString()} · {row.packet} {row.report_status} ·{" "}
-                  {row.receipt}
+                  {new Date(created_at).toLocaleString()} · {row.packet}{" "}
+                  {row.fields.decision && (
+                    <strong>
+                      Draft · {drafts.get(row.fields.target)?.section} · {row.fields.decision}
+                    </strong>
+                  )}{" "}
+                  {row.report_status} · {row.receipt}
                 </summary>
                 <p>
                   {row.consent.future_training
@@ -400,7 +409,20 @@ export function ReviewInbox() {
                       {row.fields.target} · {row.fields.issue}
                     </p>
                     {row.fields.excerpt && <blockquote>{row.fields.excerpt}</blockquote>}
-                    <p>Suggestion · {row.fields.correction}</p>
+                    {row.fields.decision ? (
+                      <>
+                        <p>
+                          {drafts.get(row.fields.target)?.english} ·{" "}
+                          {drafts.get(row.fields.target)?.somali}
+                        </p>
+                        <p>Draft review · {row.fields.decision}</p>
+                        {row.fields.decision === "correct" && (
+                          <p>Correction · {row.fields.correction}</p>
+                        )}
+                      </>
+                    ) : (
+                      <p>Suggestion · {row.fields.correction}</p>
+                    )}
                     <p>{row.fields.notes}</p>
                     <p>
                       Unverified. Closing a report never changes the catalog or trains the model.

@@ -30,6 +30,14 @@ export default function PrivacyPage() {
         before training. We use temporary request limits based on a keyed network identifier. Keep
         your receipt and contact us above to request withdrawal or deletion.
       </p>
+      <h2>AI draft feedback</h2>
+      <p>
+        When you review vocabulary, grammar or terminology, we store the draft ID, your decision,
+        the proposed wording and optional notes with your consent choices, submission time and
+        receipt. Technical administrators review these privately. Identical pending feedback is
+        combined. Only new corrections with separate permission can be considered for future
+        training after verification. Please keep your receipt for withdrawal.
+      </p>
       <h2>Language mistake reports</h2>
       <p>
         Reporting is optional. Technical administrators receive the term ID or model version and the

@@ -17,6 +17,9 @@ const pages = [
   "join",
   "admin/contributors",
   "review",
+  "drafts/vocabulary",
+  "drafts/grammar",
+  "drafts/terminology",
   "admin/somali-reviews",
   "reset-password",
   "dashboard",
@@ -40,6 +43,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { path = [] } = await params;
   const page = path.join("/");
+  if (page.startsWith("drafts/"))
+    return {
+      title: "Review " + path[1] + " drafts | QaamuusAI",
+      robots: { index: false, follow: false },
+    };
   if (!(page in publicPages)) return { robots: { index: false, follow: false } };
   const info = publicPages[page as keyof typeof publicPages];
   const origin = siteOrigin();
@@ -63,7 +71,8 @@ export default async function Page({ params }: { params: Promise<{ path?: string
   const shared = segments[0] === "shared";
   const page = (shared ? segments.slice(1) : segments).join("/");
   if (!pages.includes(page)) notFound();
-  if (!shared && page in publicPages) return <PublicSite page={page} />;
+  if (!shared && (page in publicPages || page.startsWith("drafts/")))
+    return <PublicSite page={page} />;
   return (
     <SharedWorkspace
       page={page === "" ? "datasets" : page === "contribute" ? "dashboard/submissions" : page}

@@ -1,3 +1,4 @@
+import { drafts } from "./catalog-drafts";
 import { z } from "zod";
 import { freeChatModel } from "./chat-contract";
 import { technologyTerms } from "./technology-terms";
@@ -16,7 +17,7 @@ const safe = z
       ),
   );
 const required = safe.refine((v) => /\p{L}/u.test(v));
-export const reportSchema = z.strictObject({
+export const standardReportSchema = z.strictObject({
   schema: z.literal("qaamuus-review-1"),
   synthetic: z.literal(false),
   receipt: z.uuidv4(),
@@ -33,3 +34,23 @@ export const reportSchema = z.strictObject({
     })
     .refine((f) => (f.target === freeChatModel ? f.excerpt.length > 0 : f.excerpt === "")),
 });
+
+export const catalogReport = standardReportSchema
+  .extend({
+    fields: z.strictObject({
+      target: z.string().max(100),
+      issue: z.enum(["translation", "grammar"]),
+      excerpt: z.literal(""),
+      decision: z.enum(["accept", "correct", "reject"]),
+      correction: required,
+      notes: safe,
+    }),
+  })
+  .refine(({ fields: f, consent }) => {
+    const d = drafts.get(f.target);
+    if (!d || f.issue !== (d.section === "grammar" ? "grammar" : "translation")) return false;
+    return f.decision === "correct"
+      ? f.correction.normalize() !== d.somali.normalize()
+      : !consent.future_training && f.correction === d.somali;
+  });
+export const reportSchema = z.union([standardReportSchema, catalogReport]);

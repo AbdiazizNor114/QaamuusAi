@@ -1,0 +1,116 @@
+.bar,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.bar {
+  margin: 1.6rem auto;
+  padding: 1.1rem;
+  border-radius: 16px;
+  background: #edf6f6;
+  color: #12394a;
+  line-height: 1.5;
+}
+.bar div {
+  margin-right: auto;
+}
+.bar small {
+  display: block;
+  color: #365762;
+}
+.bar a,
+.page button,
+.page input:not([type="checkbox"]),
+.page select {
+  background: white;
+  border: 1px solid #93afb9;
+  border-radius: 9px;
+  color: #114561;
+  font: inherit;
+  font-size: 16px;
+  padding: 0.65rem 0.85rem;
+  min-height: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.bar a,
+.page button,
+.page select {
+  cursor: pointer;
+  text-decoration: none;
+}
+.bar b {
+  margin-left: 0.3rem;
+}
+.bar a[aria-current],
+.page button[aria-pressed="true"],
+.page button[type="submit"] {
+  background: #075976;
+  color: white;
+}
+.page {
+  max-width: 790px;
+  margin: 2rem auto 5rem;
+  color: #15394b;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.page h1 {
+  font-size: clamp(1.7rem, 5vw, 2.6rem);
+  line-height: 1.15;
+}
+.page p {
+  margin: 1rem 0;
+}
+.page p a {
+  color: #075976;
+  text-decoration: underline;
+}
+.card {
+  margin: 1rem 0;
+  border: 1px solid #c5d9de;
+  border-radius: 15px;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  background: white;
+  scroll-margin-top: 6rem;
+}
+.card small {
+  color: #446276;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.card h2 {
+  margin: 0.5rem 0;
+  font-size: 1.1rem;
+}
+.card > strong {
+  display: block;
+  font-size: 1.35rem;
+  color: #066659;
+  margin-bottom: 1rem;
+}
+.card fieldset {
+  margin-top: 1rem;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.card label {
+  display: block;
+  margin: 0.7rem 0;
+}
+.card input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+}
+.row input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.page :focus-visible,
+.bar a:focus-visible {
+  outline: 3px solid #007994;
+  outline-offset: 3px;
+}

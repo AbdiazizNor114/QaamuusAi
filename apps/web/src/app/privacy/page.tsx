@@ -30,6 +30,15 @@ export default function PrivacyPage() {
         before training. We use temporary request limits based on a keyed network identifier. Keep
         your receipt and contact us above to request withdrawal or deletion.
       </p>
+      <h2>Language mistake reports</h2>
+      <p>
+        Reporting is optional. Technical administrators receive the term ID or model version and the
+        answer excerpt you choose, issue type, correction and any notes, with a receipt, timestamp,
+        consent choices and review status. The report excludes chat history and account identifiers.
+        Omit private details. Only your own suggested correction can be considered for training if
+        you separately opt in and it passes review. Reports do not publish changes. Keep the receipt
+        to request withdrawal as described above.
+      </p>
       <h2>Why we use it</h2>
       <p>
         We use this information to review applications, deliver invitations, authenticate members,

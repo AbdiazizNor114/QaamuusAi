@@ -1,3 +1,4 @@
+import { reportSchema } from "./language-report";
 import { byId, draftPacket, draftVersion } from "./everyday";
 import packets from "./review-prompts";
 import { z } from "zod";
@@ -84,6 +85,6 @@ const draftSchema = originalSchema
       })
     );
   });
-export const reviewSchema = z.union([ratingSchema, originalSchema, draftSchema]);
+export const reviewSchema = z.union([ratingSchema, originalSchema, draftSchema, reportSchema]);
 export type Review = z.infer<typeof ratingSchema>;
-export type ReviewRecord = Review & { created_at: string };
+export type ReviewRecord = Review & { created_at: string; report_status?: string | null };

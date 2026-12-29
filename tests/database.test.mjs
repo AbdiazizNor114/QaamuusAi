@@ -38,6 +38,7 @@ test("migrations, RLS and editorial transactions", async (t) => {
       "202612280001_somali_reviews.sql",
       "202612280002_original_translations.sql",
       "202612280003_everyday_reviews.sql",
+      "202612290002_language_reports.sql",
     ]) {
       await db.exec(
         await readFile(new URL(`../supabase/migrations/${migration}`, import.meta.url), "utf8"),
@@ -106,6 +107,42 @@ test("migrations, RLS and editorial transactions", async (t) => {
         assert.equal(Number(counts[0].approved), 2);
         assert.equal(Number(counts[1].rejected), 2);
         assert.equal(Number(counts[2].corrected), 2);
+        const report = {
+          ...row,
+          packet: "05-Language-Report",
+          receipt: crypto.randomUUID(),
+          fields: {
+            target: "tech-navigation-overview",
+            issue: "translation",
+            correction: "Dulmar",
+            notes: "",
+            excerpt: "",
+          },
+        };
+        const decide = async (d) =>
+          (await db.query("select public.resolve_language_report($1,$2) ok", [report.receipt, d]))
+            .rows[0].ok;
+        await identity(null, "service_role");
+        await add(report);
+        await assert.rejects(add({ ...report, receipt: crypto.randomUUID() }), { code: "23505" });
+        await identity(null, "anon");
+        await assert.rejects(decide("reviewed"));
+        await identity(reviewer);
+        assert.equal(await decide("reviewed"), false);
+        assert.equal((await db.query("select * from somali_reviews")).rows.length, 0);
+        await identity(admin);
+        const state = async () =>
+          (
+            await db.query("select report_status from somali_reviews where receipt=$1", [
+              report.receipt,
+            ])
+          ).rows[0].report_status;
+        assert.equal(await state(), "pending");
+        await assert.rejects(db.exec("update somali_reviews set report_status='reviewed'"));
+        assert.equal(await decide("published"), false);
+        assert.equal(await decide("reviewed"), true);
+        assert.equal(await decide("dismissed"), false);
+        assert.equal(await state(), "reviewed");
         await db.exec("reset role");
       },
     );

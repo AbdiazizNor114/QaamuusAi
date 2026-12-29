@@ -1,0 +1,60 @@
+button.trigger {
+  display: block;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  font: inherit;
+  font-size: 0.81rem;
+  white-space: normal;
+  cursor: pointer;
+  border: none;
+  padding: 0.55rem 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.box {
+  margin: auto;
+  width: min(92vw, 29rem);
+  max-height: 88dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1.2rem;
+  background: white;
+  color: #142e38;
+  border: 0;
+  border-radius: 1rem;
+}
+.box::backdrop {
+  background: #071d2c99;
+}
+.box form,
+.box label {
+  display: block;
+  margin: 1rem 0;
+  line-height: 1.45;
+}
+.box input:not([type="checkbox"]),
+.box select,
+.box button {
+  display: block;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #59717a;
+  padding: 0.7rem;
+  border-radius: 0.45rem;
+  background: white;
+  color: inherit;
+  max-width: 100%;
+}
+.box input:not([type="checkbox"]),
+.box select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.box button {
+  cursor: pointer;
+}
+.box button[type="submit"] {
+  background: #114b46;
+  color: white;
+}

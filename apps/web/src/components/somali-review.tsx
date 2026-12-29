@@ -1,4 +1,5 @@
 "use client";
+import { reportPacket } from "@/lib/language-report";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import packets from "@/lib/review-prompts";
@@ -311,10 +312,15 @@ export function ReviewInbox() {
   const [page, setPage] = useState(0);
   const [data, setData] = useState<Inbox | null>(null);
   const [failed, setFailed] = useState(false);
+  const [pendingOnly, setPendingOnly] = useState(false);
+  const [reviewError, setReviewError] = useState(false);
   const [retry, refresh] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/somali-reviews?page=" + page, { cache: "no-store", signal: controller.signal })
+    fetch("/api/somali-reviews?page=" + page + (pendingOnly ? "&pending=1" : ""), {
+      cache: "no-store",
+      signal: controller.signal,
+    })
       .then(async (res) => {
         if (!res.ok) throw Error();
         const result = await res.json();
@@ -324,7 +330,7 @@ export function ReviewInbox() {
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [page, retry]);
+  }, [page, retry, pendingOnly]);
   function go(i: number) {
     setData(null);
     setFailed(false);
@@ -339,6 +345,18 @@ export function ReviewInbox() {
         and teacher corrections separately before reuse.
       </p>
       <button onClick={() => go(0)}>Refresh inbox</button>
+      <label>
+        <input
+          type="checkbox"
+          checked={pendingOnly}
+          onChange={(e) => {
+            setPendingOnly(e.target.checked);
+            go(0);
+          }}
+        />{" "}
+        Pending language reports only
+      </label>
+      {reviewError && <p role="alert">Could not update. Refresh the inbox.</p>}
       {data && <DraftSummary counts={data.progress} />}
       {data && (
         <p>
@@ -366,14 +384,53 @@ export function ReviewInbox() {
             return (
               <details key={row.receipt} className={styles.card}>
                 <summary>
-                  {new Date(created_at).toLocaleString()} · {row.packet} · {row.receipt}
+                  {new Date(created_at).toLocaleString()} · {row.packet} {row.report_status} ·{" "}
+                  {row.receipt}
                 </summary>
                 <p>
                   {row.consent.future_training
-                    ? "Permission for future training after separate review"
+                    ? row.packet === reportPacket
+                      ? "Correction only · separate training review required"
+                      : "Permission for future training after separate review"
                     : "Private evaluation only"}
                 </p>
-                {row.packet === draftPacket && row.version === draftVersion ? (
+                {row.packet === reportPacket ? (
+                  <div>
+                    <p>
+                      {row.fields.target} · {row.fields.issue}
+                    </p>
+                    {row.fields.excerpt && <blockquote>{row.fields.excerpt}</blockquote>}
+                    <p>Suggestion · {row.fields.correction}</p>
+                    <p>{row.fields.notes}</p>
+                    <p>
+                      Unverified. Closing a report never changes the catalog or trains the model.
+                    </p>
+                    {row.report_status === "pending" &&
+                      (["reviewed", "dismissed"] as const).map((d) => (
+                        <button
+                          key={d}
+                          onClick={async () => {
+                            setReviewError(false);
+                            try {
+                              const result = await fetch(
+                                "/api/somali-reviews?receipt=" +
+                                  encodeURIComponent(row.receipt) +
+                                  "&decision=" +
+                                  d,
+                                { method: "PATCH" },
+                              );
+                              if (!result.ok) throw Error();
+                              go(page);
+                            } catch {
+                              setReviewError(true);
+                            }
+                          }}
+                        >
+                          Mark {d}
+                        </button>
+                      ))}
+                  </div>
+                ) : row.packet === draftPacket && row.version === draftVersion ? (
                   <DraftDetails fields={row.fields} />
                 ) : row.packet === originalPacket && row.version === originalVersion ? (
                   <div>
@@ -420,7 +477,9 @@ export function ReviewInbox() {
                 ) : (
                   <p>Archived version. Use the original review packet.</p>
                 )}
-                <button onClick={() => download(payload)}>Export private JSON</button>
+                {row.packet !== reportPacket && (
+                  <button onClick={() => download(payload)}>Export private JSON</button>
+                )}
               </details>
             );
           })}

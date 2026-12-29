@@ -5,7 +5,9 @@ const { client, service } = vi.hoisted(() => ({ client: vi.fn(), service: vi.fn(
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({ supabase: client }));
 vi.mock("@/lib/supabase-admin", () => ({ supabaseAdmin: service }));
-import { POST, GET } from "@/app/api/somali-reviews/route";
+import { reportPacket, reportVersion } from "@/lib/language-report";
+import { freeChatModel } from "@/lib/chat-contract";
+import { POST, GET, PATCH } from "@/app/api/somali-reviews/route";
 const url = "http://localhost:3000/api/somali-reviews";
 const submit = (data: unknown, origin = "http://localhost:3000") =>
   POST(
@@ -155,4 +157,69 @@ it("validates the frozen collection and exact five decisions", async () => {
   expect((await submit({ ...r, fields: { ...fields, "V52-ffffffffff": "reject" } })).status).toBe(
     400,
   );
+});
+
+it("scopes reports to a known term or model excerpt with strict consent", async () => {
+  const rpc = vi.fn().mockResolvedValue({ error: null });
+  service.mockReturnValue({ rpc });
+  const fields = {
+    target: "tech-navigation-overview",
+    issue: "translation",
+    correction: "Dulmar",
+    notes: "",
+    excerpt: "",
+  };
+  const data = {
+    ...make(),
+    packet: reportPacket,
+    version: reportVersion,
+    fields,
+    consent: { private_review: true, future_training: false },
+  };
+  for (const changes of [
+    { issue: "other" },
+    { target: "bad" },
+    { excerpt: "chat" },
+    { target: freeChatModel },
+    { notes: "x@example.org" },
+    { correction: " " },
+    { notes: "1".repeat(241) },
+    { account: "no" },
+    { messages: ["no"] },
+  ])
+    expect((await submit({ ...data, fields: { ...fields, ...changes } })).status).toBe(400);
+  expect(
+    (await submit({ ...data, consent: { private_review: false, future_training: true } })).status,
+  ).toBe(400);
+  expect(rpc).not.toHaveBeenCalled();
+  expect((await submit(data)).status).toBe(201);
+  expect(
+    (
+      await submit({
+        ...data,
+        fields: { ...fields, issue: "grammar", target: freeChatModel, excerpt: "Eray" },
+      })
+    ).status,
+  ).toBe(201);
+  rpc.mockResolvedValue({ error: { code: "23505" } });
+  expect((await submit(data)).status).toBe(409);
+});
+it("denies cross-origin, anonymous, invalid or unauthorized report decisions", async () => {
+  const decide = (decision = "reviewed", origin = "http://localhost:3000") =>
+    PATCH(
+      new Request(url + "?receipt=" + crypto.randomUUID() + "&decision=" + decision, {
+        method: "PATCH",
+        headers: { origin },
+      }),
+    );
+  expect((await decide("reviewed", "https://bad.invalid")).status).toBe(403);
+  expect((await decide("publish")).status).toBe(400);
+  const getUser = vi.fn().mockResolvedValue({ data: { user: null } }),
+    rpc = vi.fn().mockResolvedValue({ data: false });
+  client.mockReturnValue({ auth: { getUser }, rpc });
+  expect((await decide()).status).toBe(401);
+  getUser.mockResolvedValue({ data: { user: {} } });
+  expect((await decide()).status).toBe(403);
+  rpc.mockResolvedValue({ data: true });
+  expect((await decide("dismissed")).status).toBe(200);
 });

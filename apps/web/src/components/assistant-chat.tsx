@@ -1,4 +1,5 @@
 "use client";
+import { LanguageReport } from "./language-report";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -240,6 +241,7 @@ function ChatPanel() {
                         >
                           {message.content}
                         </Markdown>
+                        <LanguageReport key={message.content} answer={message.content} />
                       </div>
                     ) : (
                       <p>{message.content}</p>

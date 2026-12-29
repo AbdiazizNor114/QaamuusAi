@@ -1,4 +1,5 @@
 "use client";
+import { LanguageReport } from "./language-report";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -393,6 +394,9 @@ export function PublicSite({ page }: { page: string }) {
                           {!publishedTerms.has(row.id) && (
                             <span className="commons-pending">Needs translation</span>
                           )}
+                          <div>
+                            <LanguageReport seed={row.id} label={row.english} />
+                          </div>
                         </div>
                         <small>{row.category}</small>
                       </div>

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-test("free AI handles varied questions and follow-ups while preserving a separate local guide", async ({
+test("V5.1 sends independent messages while preserving a separate local guide", async ({
   page,
 }) => {
   const calls: unknown[] = [];
@@ -11,7 +11,7 @@ test("free AI handles varied questions and follow-ups while preserving a separat
     return route.fulfill({
       json: {
         answer:
-          body.messages.length === 1
+          calls.length === 1
             ? "The public API is GET /api/v1/entries."
             : "### Example\n\n```javascript\nfetch('/api/v1/entries?limit=5')\n```",
         truncated: false,
@@ -36,12 +36,8 @@ test("free AI handles varied questions and follow-ups while preserving a separat
   await expect(dialog.getByRole("heading", { name: "Example", exact: true })).toBeVisible();
   await expect(dialog.locator("pre code")).toHaveText("fetch('/api/v1/entries?limit=5')\n");
   expect(calls[1]).toEqual({
-    provider_data_use_accepted: true,
-    messages: [
-      { role: "user", content: "How could I fetch the published terms?" },
-      { role: "assistant", content: "The public API is GET /api/v1/entries." },
-      { role: "user", content: "Can you show that in JavaScript?" },
-    ],
+    qai_processing_accepted: true,
+    messages: [{ role: "user", content: "Can you show that in JavaScript?" }],
   });
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 850 });
@@ -58,7 +54,7 @@ test("free AI handles varied questions and follow-ups while preserving a separat
   ).toBeVisible();
   expect(calls.length).toBe(2);
 });
-test("missing key and provider quota exhaustion are honest, retain the draft and allow local help", async ({
+test("offline worker and quota exhaustion are honest, retain the draft and allow local help", async ({
   page,
 }) => {
   let ready = false;
@@ -76,7 +72,7 @@ test("missing key and provider quota exhaustion are honest, retain the draft and
   await dialog.getByRole("checkbox").check();
   await dialog.getByLabel("Your question", { exact: true }).fill("Hello");
   await expect(dialog.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
-  await expect(dialog.getByText("AI chat is not connected yet.", { exact: false })).toBeVisible();
+  await expect(dialog.getByText("QaamuusAI is offline.", { exact: false })).toBeVisible();
   await dialog.getByRole("button", { name: "Close assistant", exact: true }).click();
   ready = true;
   await page.getByRole("button", { name: "Ask QaamuusAI", exact: true }).click();
@@ -107,12 +103,16 @@ test("capacity errors explain the problem, apply a cooldown and offer the local 
   await dialog.getByLabel("Your question", { exact: true }).fill("How can I contribute?");
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
   await expect(dialog.getByRole("button", { name: /Wait \d+s/ })).toBeDisabled();
-  await expect(dialog.getByText("Sending shares your question and recent chat", { exact: false })).toBeHidden();
+  await expect(
+    dialog.getByText("Sending shares your question with the QaamuusAI", { exact: false }),
+  ).toBeHidden();
   await dialog.locator("summary").click();
   await expect(
-    dialog.getByText("Sending shares your question and recent chat", { exact: false }),
+    dialog.getByText("Sending shares your question with the QaamuusAI", { exact: false }),
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Use Project guide", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Send", exact: true })).toBeEnabled();
-  await expect(dialog.getByText("Project guide works locally from curated notes", { exact: false })).toBeVisible();
+  await expect(
+    dialog.getByText("Project guide works locally from curated notes", { exact: false }),
+  ).toBeVisible();
 });

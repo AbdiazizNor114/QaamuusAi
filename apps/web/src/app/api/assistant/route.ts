@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { z } from "zod";
+
 import { sameOrigin } from "@/lib/origin";
 import { chatInput, freeChatModel } from "@/lib/chat-contract";
-import { chatInstructions } from "@/lib/chat-context";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 import { consumeChatRequest } from "@/lib/chat-limit";
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -13,30 +13,22 @@ function reply(body: unknown, status = 200, headers: Record<string, string> = {}
     headers: { "Cache-Control": "private, no-store", ...headers },
   });
 }
-export function GET() {
-  return reply({
-    configured:
-      !!process.env.OPENROUTER_API_KEY?.trim() &&
-      process.env.OPENROUTER_ALLOW_NVIDIA_DATA_USE === "true",
-    model: freeChatModel,
-  });
+
+const recent = () => new Date(Date.now() - 35000).toISOString();
+const clear = { job: null, question: null, answer: null, expires: new Date(0).toISOString() };
+export async function GET() {
+  const db = supabaseAdmin();
+  if (!db) return reply({ configured: false, model: freeChatModel });
+  const { data } = await db
+    .from("qai_slot")
+    .select("slot")
+    .eq("slot", 1)
+    .gte("heartbeat", recent())
+    .maybeSingle();
+  return reply({ configured: !!data, model: freeChatModel });
 }
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return reply({ error: "Origin rejected." }, 403);
-  const key = process.env.OPENROUTER_API_KEY?.trim();
-  if (!key)
-    return reply(
-      {
-        error:
-          "AI chat is not connected yet. Add the server key to enable it, or use Project guide.",
-      },
-      503,
-    );
-  if (process.env.OPENROUTER_ALLOW_NVIDIA_DATA_USE !== "true")
-    return reply(
-      { error: "NVIDIA data-use settings need administrator approval before chat can be enabled." },
-      503,
-    );
   const reader = request.body?.getReader();
   if (!reader) return reply({ error: "Enter a question." }, 400);
   const chunks: Uint8Array[] = [];
@@ -71,126 +63,47 @@ export async function POST(request: Request) {
     return reply(
       {
         error:
-          "Keep questions below 2,000 characters. Clear AI chat if the conversation is too long.",
+          "Keep questions below 500 characters. Clear AI chat if the conversation is too long.",
       },
       400,
     );
   const ip = process.env.VERCEL === "1" ? request.headers.get("x-real-ip") : null;
   const budget = consumeChatRequest(ip ? createHash("sha256").update(ip).digest("hex") : "shared");
+
   if (!budget.allowed)
-    return reply(
-      {
-        error: budget.daily
-          ? "Today's local free-chat allowance is used up. Try tomorrow or use Project guide."
-          : "Too many questions in a short time. Please wait a minute and try again.",
-      },
-      429,
-      { "Retry-After": String(budget.retryAfter) },
-    );
+    return reply({ error: "Chat limit reached. Try later or use Project guide." }, 429, {
+      "Retry-After": String(budget.retryAfter),
+    });
+  const db = supabaseAdmin();
+  if (!db) return reply({ error: "QaamuusAI is offline." }, 503);
+  const job = crypto.randomUUID();
+  const { data } = await db
+    .from("qai_slot")
+    .update({
+      job,
+      question: input.data.messages[0].content,
+      answer: null,
+      expires: new Date(Date.now() + 47500).toISOString(),
+    })
+    .eq("slot", 1)
+    .gte("heartbeat", recent())
+    .lte("expires", new Date().toISOString())
+    .select("slot")
+    .maybeSingle();
+  if (!data)
+    return reply({ error: "QaamuusAI is busy or offline. Try again shortly." }, 503, {
+      "Retry-After": "10",
+    });
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-        "X-OpenRouter-Title": "QaamuusAI",
-      },
-      body: JSON.stringify({
-        model: freeChatModel,
-        messages: [{ role: "system", content: chatInstructions }, ...input.data.messages],
-        max_tokens: 2048,
-        stream: false,
-        provider: {
-          allow_fallbacks: false,
-          data_collection: "allow",
-          only: ["nvidia"],
-          max_price: { prompt: 0, completion: 0, request: 0 },
-        },
-      }),
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(45000)]),
-    });
-    if (!response.ok) {
-      if (response.status === 429) {
-        const detail = await response.json().catch(() => null);
-        const raw =
-          typeof detail?.error?.metadata?.raw === "string" ? detail.error.metadata.raw : "";
-        if (raw.includes("temporarily rate-limited upstream"))
-          return reply(
-            {
-              error:
-                "The free provider is temporarily at capacity. This is not a problem with your question or API key. Try later or use Project guide.",
-              code: "provider_busy",
-              retry_after_seconds: 60,
-            },
-            503,
-            { "Retry-After": "60" },
-          );
-        return reply(
-          {
-            error:
-              "The free model is busy or the shared daily allowance is exhausted. Try later or use Project guide. No paid fallback was used.",
-          },
-          429,
-        );
-      }
-      if (response.status === 404) {
-        const detail = await response.json().catch(() => null);
-        const reason = String(detail?.error?.message ?? "");
-        if (/data policy|training|privacy/i.test(reason))
-          return reply(
-            {
-              error:
-                "OpenRouter is blocking the free NVIDIA model under this account’s privacy settings. The account owner needs to allow the disclosed free-model data use in OpenRouter Settings → Privacy.",
-              code: "provider_privacy_settings",
-            },
-            503,
-          );
-      }
-      if ([401, 402, 403].includes(response.status))
-        return reply(
-          {
-            error:
-              "The free AI connection needs an administrator to check its key, free-account allowance or privacy settings. No paid fallback was used.",
-          },
-          503,
-        );
-      return reply(
-        {
-          error:
-            "The free model is unavailable. Try later or use Project guide. No paid fallback was used.",
-        },
-        502,
-      );
+    const end = Date.now() + 44000;
+    while (!request.signal.aborted && Date.now() < end) {
+      await new Promise((resolve) => setTimeout(resolve, 1400));
+      const result = await db.from("qai_slot").select("answer").eq("job", job).maybeSingle();
+      if (!result.data) break;
+      if (result.data.answer) return reply({ answer: result.data.answer, model: freeChatModel });
     }
-    const result = z
-      .object({
-        choices: z
-          .array(
-            z.object({
-              message: z.object({ content: z.string().max(12000) }),
-              finish_reason: z.string().nullable().optional(),
-            }),
-          )
-          .min(1),
-      })
-      .safeParse(await response.json());
-    const answer = result.success ? result.data.choices[0].message.content.trim() : "";
-    if (!answer)
-      return reply({ error: "The model returned no usable answer. Try a shorter question." }, 502);
-    return reply({
-      answer: answer.slice(0, 6000),
-      model: freeChatModel,
-      truncated:
-        answer.length > 6000 ||
-        (result.success && result.data.choices[0].finish_reason === "length"),
-    });
-  } catch {
-    return reply(
-      {
-        error:
-          "The AI connection was interrupted or timed out. Your question can be retried; Project guide is also available.",
-      },
-      502,
-    );
+    return reply({ error: "No reply in time. Try a shorter question." }, 504);
+  } finally {
+    await db.from("qai_slot").update(clear).eq("job", job);
   }
 }

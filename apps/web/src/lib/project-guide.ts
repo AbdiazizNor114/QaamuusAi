@@ -156,7 +156,7 @@ export const projectNotes: GuideNote[] = [
   {
     id: "chat",
     title: "Project guide versus connected AI",
-    text: "This project guide matches your question to curated project notes on your device. It is not a generative AI model and cannot answer arbitrary questions or inspect your account. Free AI chat is a separate mode using OpenRouter when a server key is configured. It sends recent messages to the model provider and has a shared free-tier allowance. This local guide mode never sends questions externally.",
+    text: "This project guide matches your question to curated project notes on your device. It is not a generative AI model and cannot answer arbitrary questions or inspect your account. QaamuusAI V5.1 answers one message at a time on the project computer when available. This local guide mode never sends questions externally.",
     href: "/ai",
     keywords: [
       "chat",

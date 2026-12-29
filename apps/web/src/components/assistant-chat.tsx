@@ -69,11 +69,7 @@ function ChatPanel() {
     const question = draft.trim();
     if (!question || inFlight.current || retrySeconds > 0 || !dataUseAccepted) return;
     const next: ChatMessage[] = [...messages, { role: "user", content: question }];
-    const history = next.slice(-7);
-    if (history.reduce((n, m) => n + m.content.length, 0) > 18000) {
-      setError("This conversation is long. Clear AI chat before continuing.");
-      return;
-    }
+    const history = next.slice(-1);
     inFlight.current = true;
     const controller = new AbortController();
     pending.current = controller;
@@ -85,7 +81,7 @@ function ChatPanel() {
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history, provider_data_use_accepted: dataUseAccepted }),
+        body: JSON.stringify({ messages: history, qai_processing_accepted: dataUseAccepted }),
         signal: controller.signal,
       });
       const data = await response.json();
@@ -181,7 +177,7 @@ function ChatPanel() {
               setError("");
             }}
           >
-            Free AI chat
+            V5.1 chat
           </button>
           <button
             type="button"
@@ -204,22 +200,25 @@ function ChatPanel() {
           {mode === "ai" ? (
             <>
               <div id="assistant-status" className="assistant-status">
-                <span>Free AI · limited availability</span>
+                <span>QaamuusAI V5.1 · Experimental · Gemma 4 E4B</span>
                 {configured === null ? (
                   <p role="status">Checking connection…</p>
                 ) : (
                   !configured && (
                     <p role="status">
-                      AI chat is not connected yet. An administrator needs to add the server key.
-                      You can use Project guide now.
+                      QaamuusAI is offline. Reopen this chat to check again. You can use Project
+                      guide now.
                     </p>
                   )
                 )}
               </div>
               {!messages.length && (
                 <div className="assistant-intro">
-                  <h3>How can I help?</h3>
-                  <p>Ask about QaamuusAI, code, or an idea.</p>
+                  <h3>Maxaan kaa caawiyaa?</h3>
+                  <p>
+                    Ask one short question in Somali or English. Each message stands alone. Answers
+                    can be wrong.
+                  </p>
                 </div>
               )}
               <div role="log" aria-label="AI conversation" aria-live="polite">
@@ -228,12 +227,16 @@ function ChatPanel() {
                     className={message.role === "user" ? "guide-question" : "guide-answer"}
                     key={index}
                   >
-                    <strong>{message.role === "user" ? "You" : "AI response · OpenRouter"}</strong>
+                    <strong>{message.role === "user" ? "You" : "QaamuusAI V5.1"}</strong>
                     {message.role === "assistant" ? (
                       <div className="assistant-markdown">
                         <Markdown
                           skipHtml
-                          components={{ pre: ({ children }) => <pre tabIndex={0}>{children}</pre> }}
+                          components={{
+                            a: ({ children }) => <span>{children}</span>,
+                            img: () => null,
+                            pre: ({ children }) => <pre tabIndex={0}>{children}</pre>,
+                          }}
                         >
                           {message.content}
                         </Markdown>
@@ -348,15 +351,8 @@ function ChatPanel() {
                   onChange={(event) => setDataUseAccepted(event.target.checked)}
                 />
                 <span>
-                  I agree to NVIDIA recording chats and using them to improve its products. No
-                  personal or confidential information.{" "}
-                  <a
-                    href="https://openrouter.ai/nvidia/nemotron-3.5-lightning:free"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Provider terms
-                  </a>
+                  I agree to temporary processing on the project computer via Supabase. No personal
+                  or confidential data.
                 </span>
               </label>
             )}
@@ -368,7 +364,7 @@ function ChatPanel() {
               onChange={(event) => setDraft(event.target.value)}
               placeholder={mode === "ai" ? "Message QaamuusAI…" : "Ask about QaamuusAI…"}
               disabled={busy}
-              maxLength={2000}
+              maxLength={mode === "ai" ? 500 : 2000}
               rows={2}
             />
             <div className="assistant-compose-actions">
@@ -408,14 +404,13 @@ function ChatPanel() {
             <summary>About this chat &amp; privacy</summary>
             <p className="assistant-privacy">
               {mode === "ai"
-                ? "Sending shares your question and recent chat with OpenRouter and NVIDIA. NVIDIA records chats for security and may use them to improve its products. Do not send personal or confidential information. Chat clears on reload."
+                ? "Sending shares your question with the QaamuusAI project computer through a private, temporary database queue. No previous chat, web search or training. Clear chat or reload to remove the local conversation."
                 : "Project guide works locally from curated notes, without generated AI. No questions are sent to an external model, and it has no provider quota."}
             </p>
             {mode === "ai" && (
               <p className="assistant-privacy">
-                NVIDIA Nemotron 3.5 Lightning · up to 50 shared requests daily. Answers can be
-                wrong; Somali quality is unverified. No web search, voice, files or account actions.
-                No paid fallback.
+                One question at a time. The preview may be offline or busy. Check important
+                information independently.
               </p>
             )}
           </details>

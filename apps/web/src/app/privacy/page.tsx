@@ -52,18 +52,15 @@ export default function PrivacyPage() {
       </p>
       <h2>Optional AI chat and local project guide</h2>
       <p>
-        When you choose Free AI chat and send a message, we send that question, a bounded recent
-        conversation and public project context to OpenRouter and its selected model provider. This
-        service can process data internationally under provider policies; zero retention is not
-        guaranteed. NVIDIA records free-endpoint use for security and to improve its products and
-        services. Each user must acknowledge this disclosure before Send. Do not submit confidential
-        information or personal data, including voices or faces. The app does not store
-        conversations in its database or browser storage: they remain in page memory until Clear
-        chat or reload. Hosting and provider technical logs follow their own retention settings.
-        Avoid secrets, sensitive personal data and participant recordings. An in-memory abuse
-        backstop temporarily counts requests and uses a hashed network identifier on trusted Vercel
-        hosting; elsewhere it uses a shared bucket. Project guide matches local notes and does not
-        send questions to an external model. AI output is not an approved language resource.
+        With your permission, each question goes through Vercel and a private Supabase queue to the
+        QaamuusAI project computer running V5.1 on Gemma 4 E4B. Each message is independent. The
+        queue expires requests after about 48 seconds. The app clears the entry after delivery or
+        timeout. If interrupted, cleanup happens when the worker reconnects or another question
+        arrives. Infrastructure logs and backups follow provider retention policies. Operators with
+        administrative access may see queued content. Do not send sensitive, confidential or
+        personal information. We do not train on chats. Chat history stays in the page until cleared
+        or reloaded. We temporarily count requests using a hashed network identifier for rate
+        limiting. The Project guide uses local notes. Responses may be inaccurate.
       </p>
       <h2>Cookies and browser storage</h2>
       <p>

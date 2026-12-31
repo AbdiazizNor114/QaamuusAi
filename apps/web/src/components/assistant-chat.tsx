@@ -178,7 +178,7 @@ function ChatPanel() {
               setError("");
             }}
           >
-            V5.1 chat
+            V5.3.3 chat
           </button>
           <button
             type="button"
@@ -201,7 +201,7 @@ function ChatPanel() {
           {mode === "ai" ? (
             <>
               <div id="assistant-status" className="assistant-status">
-                <span>QaamuusAI V5.1 · Experimental · Gemma 4 E4B</span>
+                <span>QaamuusAI V5.3.3 · Experimental · AfriqueQwen + dictionary</span>
                 {configured === null ? (
                   <p role="status">Checking connection…</p>
                 ) : (
@@ -228,7 +228,7 @@ function ChatPanel() {
                     className={message.role === "user" ? "guide-question" : "guide-answer"}
                     key={index}
                   >
-                    <strong>{message.role === "user" ? "You" : "QaamuusAI V5.1"}</strong>
+                    <strong>{message.role === "user" ? "You" : "QaamuusAI V5.3.3"}</strong>
                     {message.role === "assistant" ? (
                       <div className="assistant-markdown">
                         <Markdown

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-test("V5.1 sends independent messages while preserving a separate local guide", async ({
+test("V5.3.3 sends independent messages while preserving a separate local guide", async ({
   page,
 }) => {
   const calls: unknown[] = [];

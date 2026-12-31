@@ -70,14 +70,15 @@ export default function PrivacyPage() {
       <h2>Optional AI chat and local project guide</h2>
       <p>
         With your permission, each question goes through Vercel and a private Supabase queue to the
-        QaamuusAI project computer running V5.1 on Gemma 4 E4B. Each message is independent. The
-        queue expires requests after about 48 seconds. The app clears the entry after delivery or
-        timeout. If interrupted, cleanup happens when the worker reconnects or another question
-        arrives. Infrastructure logs and backups follow provider retention policies. Operators with
-        administrative access may see queued content. Do not send sensitive, confidential or
-        personal information. We do not train on chats. Chat history stays in the page until cleared
-        or reloaded. We temporarily count requests using a hashed network identifier for rate
-        limiting. The Project guide uses local notes. Responses may be inaccurate.
+        QaamuusAI project computer running V5.3.3 on AfriqueQwen with local dictionary lookup. Each
+        message is independent. The queue expires requests after about 48 seconds. The app clears
+        the entry after delivery or timeout. If interrupted, cleanup happens when the worker
+        reconnects or another question arrives. Infrastructure logs and backups follow provider
+        retention policies. Operators with administrative access may see queued content. Do not send
+        sensitive, confidential or personal information. We do not train on chats. Chat history
+        stays in the page until cleared or reloaded. We temporarily count requests using a hashed
+        network identifier for rate limiting. The Project guide uses local notes. Responses may be
+        inaccurate.
       </p>
       <h2>Cookies and browser storage</h2>
       <p>

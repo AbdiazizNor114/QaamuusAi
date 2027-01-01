@@ -4,7 +4,7 @@ import { writeTerminology } from "../../src/lib/terminology";
 import { technologyTerms } from "../../src/lib/technology-terms";
 const id = "11111111-1111-4111-8111-111111111111";
 
-test("terminology joins published translations by seed and keeps untranslated terms pending", async ({ page }) => {
+test("terminology joins published translations by seed and shows searchable Somali suggestions", async ({ page }) => {
   const form = new FormData();
   form.set("definition", "Synthetic definition");
   form.set("example", "Synthetic example");
@@ -23,7 +23,9 @@ test("terminology joins published translations by seed and keeps untranslated te
   await expect(page.getByRole("region", { name: "Entry details" }).getByText("Synthetic source")).toBeVisible();
   await page.getByRole("button", { name: "Close entry" }).click();
   await page.getByLabel("Search entries", { exact: true }).fill("dashboard");
-  await expect(page.getByText("Needs translation", { exact: true })).toBeVisible();
+  await expect(page.getByText("guddiga maamulka", { exact: true })).toBeVisible();
+  await page.getByLabel("Search entries", { exact: true }).fill("guddiga maamulka");
+  await expect(page.getByText("dashboard", { exact: true })).toBeVisible();
   await page.goto("/");
   await expect(page.getByLabel("Technology translation progress").getByText("Hoy", { exact: true })).toBeVisible();
 });
@@ -41,7 +43,7 @@ test("public library, terminology and developer downloads work without login", a
   await page.goto("/technology");
   await page.getByLabel("Search entries", { exact: true }).fill("dashboard");
   await expect(page.getByText("dashboard", { exact: true })).toBeVisible();
-  await expect(page.getByText("Needs translation", { exact: true })).toBeVisible();
+  await expect(page.getByText("guddiga maamulka", { exact: true })).toBeVisible();
   const response = await request.get("/api/technology");
   expect(response.status()).toBe(200);
   expect((await response.json()).terms.length).toBe(1000);

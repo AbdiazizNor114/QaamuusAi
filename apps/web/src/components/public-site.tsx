@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { z } from "zod";
+import { suggestions } from "@/lib/somali-suggestions";
 import { technologyTerms } from "@/lib/technology-terms";
 import { readTerminology } from "@/lib/terminology";
 import { ProposalNotes } from "./proposal-notes";
@@ -132,7 +133,7 @@ export function PublicSite({ page }: { page: string }) {
   const terms = technologyTerms.filter(
     (row) =>
       (category === "all" || row.category === category) &&
-      `${row.english} ${publishedTerms.has(row.id) ? "" : (termDrafts.get(row.id)?.somali ?? "")} ${(publishedTerms.get(row.id) ?? []).map((entry) => entry.term).join(" ")}`
+      `${row.english} ${publishedTerms.has(row.id) ? "" : (termDrafts.get(row.id)?.somali ?? suggestions[row.id] ?? "")} ${(publishedTerms.get(row.id) ?? []).map((entry) => entry.term).join(" ")}`
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
@@ -273,8 +274,8 @@ export function PublicSite({ page }: { page: string }) {
                     {loading || error ? "--" : publishedTerms.size} with published translations
                   </strong>
                   <p>
-                    Published translations appear alongside their English terms. Remaining terms
-                    await contribution and independent review.
+                    Somali suggestions are AI-assisted and await review. Published translations take
+                    precedence.
                   </p>
                 </div>
                 <a href="/api/technology" download>
@@ -410,8 +411,15 @@ export function PublicSite({ page }: { page: string }) {
                                   : "AI draft"}{" "}
                                 · {termDrafts.get(row.id)?.somali} · Review
                               </Link>
+                            ) : suggestions[row.id] ? (
+                              <div>
+                                <div>
+                                  <strong>{suggestions[row.id]}</strong>
+                                </div>
+                                <small>AI-assisted suggestion · CC0-1.0 · Awaiting review</small>
+                              </div>
                             ) : (
-                              <span className="commons-pending">Needs translation</span>
+                              <span className="commons-pending">Awaiting contribution</span>
                             ))}
                           <div>
                             <LanguageReport seed={row.id} label={row.english} />

@@ -96,7 +96,7 @@ export function PublicSite({ page }: { page: string }) {
   const [copyError, setCopyError] = useState("");
   const detailRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (selected) detailRef.current?.scrollIntoView({ block: "start" });
+    if (selected && !dialogRef.current) detailRef.current?.scrollIntoView({ block: "start" });
   }, [selected]);
   useEffect(() => {
     if (page === "review" || page.startsWith("drafts/")) return;
@@ -146,7 +146,26 @@ export function PublicSite({ page }: { page: string }) {
     setResultPage(value);
     document.getElementById("published-entries")?.scrollIntoView({ block: "start" });
   }
-  const detail = catalog.entries.find((row) => row.id === selected);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const seed = tech ? technologyTerms.find((row) => row.id === selected) : undefined;
+  const draft = seed && termDrafts.get(seed.id);
+  const word = seed && (draft?.somali ?? suggestions[seed.id]);
+  const detail =
+    seed && word
+      ? {
+          category: seed.category,
+          term: word,
+          translation: seed.english,
+          source: draft?.project ? "Project suggestion" : "AI-assisted suggestion",
+          license: draft ? "" : "CC0-1.0",
+          dialect: "",
+          notes: "",
+        }
+      : catalog.entries.find((row) => row.id === selected);
+  const hasDetail = Boolean(detail);
+  useEffect(() => {
+    if (hasDetail && !dialogRef.current?.open) dialogRef.current?.showModal();
+  }, [selected, hasDetail]);
   const currentArticle = catalog.articles.find((row) => row.id === selected);
   const snippet = `const params = new URLSearchParams({\n  q: 'home', category: 'translation',\n  page: '1', limit: '25'\n});\nconst response = await fetch('/api/v1/entries?' + params);\nconst result = await response.json();\nif (!response.ok) throw new Error(result.error.message);\nconsole.log(result.data, result.pagination);`;
   return (
@@ -216,7 +235,9 @@ export function PublicSite({ page }: { page: string }) {
               <span className="commons-eyebrow">
                 {page === "" ? "OUR LANGUAGE. OUR SHARED FUTURE." : "SOMALI LANGUAGE COMMONS"}
               </span>
-              <h1>{tech ? "Terminology in progress" : page === "" ? "QaamuusAi" : "Datasets"}</h1>
+              <h1>
+                {tech ? "Somali technology glossary" : page === "" ? "QaamuusAi" : "Datasets"}
+              </h1>
               <p>
                 {tech
                   ? "A shared vocabulary for the interfaces, tools and systems we use every day."
@@ -274,8 +295,8 @@ export function PublicSite({ page }: { page: string }) {
                     {loading || error ? "--" : publishedTerms.size} with published translations
                   </strong>
                   <p>
-                    Somali suggestions are AI-assisted and await review. Published translations take
-                    precedence.
+                    Select a Somali word for its source and review status. Unmarked words await
+                    review.
                   </p>
                 </div>
                 <a href="/api/technology" download>
@@ -388,46 +409,43 @@ export function PublicSite({ page }: { page: string }) {
                       <span>Somali</span>
                       <span>Domain</span>
                     </div>
-                    {terms.slice(firstResult, firstResult + pageSize).map((row) => (
-                      <div key={row.id} className="commons-term-row">
-                        <strong>{row.english}</strong>
-                        <div className="commons-term-translations">
-                          {(publishedTerms.get(row.id) ?? []).map((entry) => (
-                            <button
-                              key={entry.id}
-                              onClick={() => setSelected(entry.id)}
-                              aria-label={`View ${entry.term} translation for ${row.english}`}
-                            >
-                              <strong>{entry.term}</strong>
-                              <small>Published · {entry.dialect}</small>
-                              <ArrowUpRight size={15} aria-hidden="true" />
-                            </button>
-                          ))}
-                          {!publishedTerms.has(row.id) &&
-                            (termDrafts.has(row.id) ? (
-                              <Link href={"/drafts/terminology#" + row.id}>
-                                {termDrafts.get(row.id)?.project
-                                  ? "Project suggestion"
-                                  : "AI draft"}{" "}
-                                · {termDrafts.get(row.id)?.somali} · Review
-                              </Link>
-                            ) : suggestions[row.id] ? (
-                              <div>
-                                <div>
-                                  <strong>{suggestions[row.id]}</strong>
-                                </div>
-                                <small>AI-assisted suggestion · CC0-1.0 · Awaiting review</small>
-                              </div>
-                            ) : (
-                              <span className="commons-pending">Awaiting contribution</span>
+                    {terms.slice(firstResult, firstResult + pageSize).map((row) => {
+                      const translation = termDrafts.get(row.id)?.somali ?? suggestions[row.id];
+                      return (
+                        <div key={row.id} className="commons-term-row">
+                          <strong>{row.english}</strong>
+                          <div className="commons-term-translations">
+                            {(publishedTerms.get(row.id) ?? []).map((entry) => (
+                              <button
+                                key={entry.id}
+                                onClick={() => setSelected(entry.id)}
+                                aria-label={`View ${entry.term} translation for ${row.english}`}
+                              >
+                                <strong>{entry.term}</strong>
+                                <small>Published · {entry.dialect}</small>
+                                <ArrowUpRight size={15} aria-hidden="true" />
+                              </button>
                             ))}
-                          <div>
-                            <LanguageReport seed={row.id} label={row.english} />
+                            {!publishedTerms.has(row.id) &&
+                              (translation ? (
+                                <button
+                                  onClick={() => setSelected(row.id)}
+                                  aria-label={`View ${translation} translation for ${row.english}`}
+                                >
+                                  <strong>{translation}</strong>
+                                  <ArrowUpRight size={15} aria-hidden="true" />
+                                </button>
+                              ) : (
+                                <span className="commons-pending">Awaiting contribution</span>
+                              ))}
+                            {!translation && !publishedTerms.has(row.id) && (
+                              <LanguageReport seed={row.id} label={row.english} />
+                            )}
                           </div>
+                          <small>{row.category}</small>
                         </div>
-                        <small>{row.category}</small>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="commons-entry-list">
@@ -503,27 +521,53 @@ export function PublicSite({ page }: { page: string }) {
               </>
             )}
             {detail && (
-              <section ref={detailRef} className="commons-detail" aria-label="Entry details">
-                <button
-                  className="commons-close"
-                  aria-label="Close entry"
-                  onClick={() => setSelected(null)}
-                >
-                  <X size={20} />
-                </button>
-                <span className="commons-eyebrow">{detail.category}</span>
-                <h2>{detail.term}</h2>
-                <p>{detail.translation}</p>
-                <ProposalNotes notes={detail.notes} />
-                <dl>
-                  <dt>Source</dt>
-                  <dd>{detail.source}</dd>
-                  <dt>License</dt>
-                  <dd>{detail.license}</dd>
-                  <dt>Dialect</dt>
-                  <dd>{detail.dialect}</dd>
-                </dl>
-              </section>
+              <dialog
+                className="word-dialog"
+                aria-label="Word details"
+                ref={dialogRef}
+                onClose={() => setSelected(null)}
+              >
+                <section className="commons-detail" aria-label="Entry details">
+                  <button
+                    className="commons-close"
+                    aria-label="Close entry"
+                    onClick={() => dialogRef.current?.close()}
+                  >
+                    <X size={20} />
+                  </button>
+                  <span className="commons-eyebrow">{detail.category}</span>
+                  <h2>{detail.term}</h2>
+                  <p>{detail.translation}</p>
+                  {detail.notes && <ProposalNotes notes={detail.notes} />}
+                  <dl>
+                    <dt>Source</dt>
+                    <dd>{detail.source}</dd>
+                    {detail.license && (
+                      <>
+                        <dt>License</dt>
+                        <dd>{detail.license}</dd>
+                      </>
+                    )}
+                    {detail.dialect && (
+                      <>
+                        <dt>Dialect</dt>
+                        <dd>{detail.dialect}</dd>
+                      </>
+                    )}
+                    <dt>Status</dt>
+                    <dd>{seed ? "Awaiting review" : "Published"}</dd>
+                  </dl>
+                  {draft && seed && (
+                    <Link href={"/drafts/terminology#" + seed.id}>Review this translation</Link>
+                  )}
+                  {tech && (
+                    <LanguageReport
+                      seed={seed?.id ?? readTerminology(detail.notes)!.seed_id}
+                      label={detail.translation}
+                    />
+                  )}
+                </section>
+              </dialog>
             )}
             {page === "" && (
               <>

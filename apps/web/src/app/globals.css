@@ -2280,3 +2280,25 @@ textarea {
   .application-submit p { max-width: none; }
   .application-signin a { display: flex; justify-content: center; }
 }
+
+/* Glossary and entry reader */
+.commons-term-list { border: 1px solid #d7e4ed; border-radius: 12px; overflow: hidden; }
+.commons-term-row, .commons-table-heading { padding: 10px 16px; overflow-wrap: anywhere; }
+.commons-table-heading { font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.commons-term-row:last-child { border-bottom: none; }
+.commons-term-row:focus-within, .commons-term-row:hover { background: #f5faff; }
+.commons-term-row > small { text-transform: capitalize; }
+.commons-term-translations button { min-height: 36px; align-items: center; cursor: pointer; }
+.commons-term-translations button strong { font-weight: 600; font-size: 15px; }
+.commons-term-translations button small { color: #22664e; }
+.word-dialog { margin: auto; width: min(480px, 92vw); max-height: 85dvh; padding: 0; border: 0; border-radius: 16px; color: #17364b; box-shadow: 0 20px 70px #102f4933; }
+.word-dialog::backdrop { background: #09263b80; }
+.word-dialog .commons-detail { margin: 0; padding: clamp(20px, 5vw, 32px); border: none; overflow-wrap: anywhere; }
+.word-dialog .commons-detail h2 { margin: 12px 0 4px; font-size: 28px; }
+.word-dialog .commons-detail dl { margin: 18px 0; border-block: 1px solid #d7e4ed; }
+.word-dialog .commons-detail > a { display: block; color: #086a9f; margin-bottom: 12px; }
+@media (max-width: 640px) {
+  .commons-term-row, .commons-table-heading { padding: 8px 12px; grid-template-columns: 2fr 3fr; }
+  .commons-term-row > small { grid-column: 1; grid-row: 2; }
+  .commons-term-translations { grid-row: 1 / 3; grid-column: 2; }
+}

@@ -24,6 +24,13 @@ test("terminology joins published translations by seed and shows searchable Soma
   await page.getByRole("button", { name: "Close entry" }).click();
   await page.getByLabel("Search entries", { exact: true }).fill("dashboard");
   await expect(page.getByText("guddiga maamulka", { exact: true })).toBeVisible();
+  const word = page.getByRole("button", { name: "View guddiga maamulka translation for dashboard" });
+  await word.click();
+  const panel = page.getByRole("dialog", { name: "Word details" });
+  await expect(panel.getByText("Awaiting review")).toBeVisible();
+  await expect(panel.getByText("CC0-1.0")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(word).toBeFocused();
   await page.getByLabel("Search entries", { exact: true }).fill("guddiga maamulka");
   await expect(page.getByText("dashboard", { exact: true })).toBeVisible();
   await page.goto("/");

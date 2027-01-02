@@ -22,7 +22,8 @@ export async function GET() {
     .from("dataset_entries")
     .select("*")
     .order("created_at", { ascending: false })
-    .limit(500);
+    .order("id")
+    .limit(1000);
   if (entries.error)
     return NextResponse.json({ error: "Could not load shared datasets." }, { status: 503 });
   const state = {

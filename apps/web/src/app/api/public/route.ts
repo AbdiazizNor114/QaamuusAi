@@ -7,7 +7,8 @@ export async function GET() {
     .from("dataset_entries")
     .select("id,category,term,translation,notes,source,license,dialect,version,created_at")
     .order("created_at", { ascending: false })
-    .limit(500);
+    .order("id")
+    .limit(1000);
   const articles = await db
     .from("articles")
     .select("id,title,summary,body,source,license,version,created_at")

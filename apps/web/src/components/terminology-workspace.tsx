@@ -24,15 +24,6 @@ export function TerminologyWorkspace({
   }) => Promise<boolean>;
 }) {
   const [search, setSearch] = useState("");
-  const [notice,setNotice] = useState("");
-  async function publishGlossary(){
-    setNotice("Publishing…");
-    try {
-      const result=await fetch("/api/editor-glossary",{method:"POST"});
-      const body=await result.json();
-      setNotice(result.ok ? body.published+" terms published. Refresh to verify." : "Publication stopped: "+body.error);
-    } catch {setNotice("Refresh to verify publication status.");}
-  }
   const [topic, setTopic] = useState("all");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
@@ -129,10 +120,6 @@ export function TerminologyWorkspace({
   const all = [...grouped.values()];
   return (
     <section className="terminology-workspace" aria-label="Technology terminology workspace">
-      {state.roles.includes("editor") && state.revisions.filter(r=>r.author_id===state.user?.id && r.status==="submitted" && r.category==="translation").length===999 && (
-        <div><p>This records an editor self-approval for each submitted glossary term. Already published entries remain unchanged.</p>
-        <button type="button" disabled={!!notice} onClick={publishGlossary}>Approve and publish my 999 glossary terms</button><p role="status">{notice}</p></div>
-      )}
       <div className="terminology-totals">
         <div>
           <strong>{technologyTerms.length}</strong>

@@ -39,29 +39,27 @@ export async function GET() {
     .from("dataset_entry_revisions")
     .select("*")
     .order("created_at", { ascending: false })
-    .limit(500);
+    .order("id").limit(1000);
   const ids = (revisions.data ?? []).map((row) => row.id);
-  const comments = ids.length
-    ? await db
-        .from("review_comments")
-        .select("*")
-        .in("revision_id", ids)
-        .order("created_at")
-        .limit(1000)
-    : { data: [], error: null };
-  const disputes = ids.length
-    ? await db.from("linguistic_disputes").select("*").in("revision_id", ids).limit(500)
-    : { data: [], error: null };
-  const disputeIds = (disputes.data ?? []).map((row) => row.id);
-  const revisionHistory = ids.length
-    ? await db.from("audit_logs").select("id,record_id,actor_id,action,created_at,details")
-        .in("record_id", ids).in("action", ["revision_created", "revision_snapshot"])
-        .order("created_at", { ascending: false }).limit(1000)
-    : { data: [], error: null };
-  const reviewHistory = ids.length
-    ? await db.from("review_decisions").select("*").in("revision_id", ids)
-        .order("created_at").limit(1000)
-    : { data: [], error: null };
+  // Bound PostgREST query URLs even when the review queue contains 1,000 terms.
+  const chunks = Array.from({ length: Math.ceil(ids.length / 120) }, (_, i) =>
+    ids.slice(i * 120, i * 120 + 120),
+  );
+  async function related<T>(fetchRows: (chunk: string[]) => PromiseLike<{ data: T[] | null; error: unknown }>) {
+    const pages = await Promise.all(chunks.map(fetchRows));
+    return { data: pages.flatMap(page => page.data ?? []), error: pages.some(page => page.error) };
+  }
+  const comments = await related(chunk => db.from("review_comments").select("*")
+    .in("revision_id", chunk).order("created_at").limit(1000));
+  const disputes = await related(chunk => db.from("linguistic_disputes").select("*")
+    .in("revision_id", chunk).limit(500));
+  const disputeIds = disputes.data.map(row => row.id);
+  const revisionHistory = await related(chunk => db.from("audit_logs")
+    .select("id,record_id,actor_id,action,created_at,details")
+    .in("record_id", chunk).in("action", ["revision_created", "revision_snapshot"])
+    .order("created_at", { ascending: false }).limit(1000));
+  const reviewHistory = await related(chunk => db.from("review_decisions").select("*")
+    .in("revision_id", chunk).order("created_at").limit(1000));
   const evidence = disputeIds.length
     ? await db.from("dispute_evidence").select("*").in("dispute_id", disputeIds)
         .order("created_at").limit(1000)

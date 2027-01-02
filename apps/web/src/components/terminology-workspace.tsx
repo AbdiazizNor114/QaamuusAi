@@ -1,4 +1,5 @@
 "use client";
+import {TermBatch} from "./term-batch";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { ChevronLeft, ChevronRight, Plus, Search, Pencil, Eye } from "lucide-react";
 import { technologyTerms } from "@/lib/technology-terms";
@@ -120,6 +121,7 @@ export function TerminologyWorkspace({
   const all = [...grouped.values()];
   return (
     <section className="terminology-workspace" aria-label="Technology terminology workspace">
+      {state.roles.includes("editor") && <TermBatch />}
       <div className="terminology-totals">
         <div>
           <strong>{technologyTerms.length}</strong>

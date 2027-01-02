@@ -9,9 +9,9 @@ export const publicPages = {
     description: "Search published Somali language datasets and download openly licensed entries.",
   },
   technology: {
-    title: "Terminology in progress | qaamuusAi",
+    title: "Somali technology glossary | qaamuusAi",
     description:
-      "1,000 English technology starter terms awaiting Somali proposals and independent review. Not an approved dictionary.",
+      "Explore 1,000 technology terms in Somali and English with definitions, examples and sources.",
   },
   developers: {
     title: "Developer API | qaamuusAi",

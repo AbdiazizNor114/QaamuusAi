@@ -295,8 +295,7 @@ export function PublicSite({ page }: { page: string }) {
                     {loading || error ? "--" : publishedTerms.size} with published translations
                   </strong>
                   <p>
-                    Select a Somali word for its source and review status. Unmarked words await
-                    review.
+                    Select a Somali word to see its meaning, usage and source.
                   </p>
                 </div>
                 <a href="/api/technology" download>
@@ -422,7 +421,7 @@ export function PublicSite({ page }: { page: string }) {
                                 aria-label={`View ${entry.term} translation for ${row.english}`}
                               >
                                 <strong>{entry.term}</strong>
-                                <small>Published · {entry.dialect}</small>
+                                <small>Published{entry.dialect === "Unspecified" ? "" : " · " + entry.dialect}</small>
                                 <ArrowUpRight size={15} aria-hidden="true" />
                               </button>
                             ))}
@@ -548,7 +547,7 @@ export function PublicSite({ page }: { page: string }) {
                         <dd>{detail.license}</dd>
                       </>
                     )}
-                    {detail.dialect && (
+                    {detail.dialect && detail.dialect !== "Unspecified" && (
                       <>
                         <dt>Dialect</dt>
                         <dd>{detail.dialect}</dd>
@@ -886,7 +885,7 @@ export function PublicSite({ page }: { page: string }) {
                   will not fill this catalog with unreviewed translations.
                 </p>
                 <Link href="/datasets">Browse published entries</Link> ·{" "}
-                <Link href="/technology">See terminology in progress</Link>
+                <Link href="/technology">Browse the technology glossary</Link>
               </section>
             )}
             {catalog.releases.map((row) => (
@@ -961,14 +960,10 @@ export function PublicSite({ page }: { page: string }) {
             <section className="commons-info-band">
               <h2>Somali in technology</h2>
               <p>
-                Our first terminology goal is 1,000 common technology and interface terms: home,
-                overview, dashboard, accounts, development, data and everyday digital work. The
-                current {technologyTerms.length}-term English planning list is a starting point.
-                Somali equivalents must be proposed and independently reviewed, not automatically
-                treated as authoritative.
+                Explore {technologyTerms.length} English technology terms and their Somali translations. The glossary includes editor-approved contributions. You can report a correction from any word.
               </p>
               <Link href="/technology">
-                Explore the planning list <ArrowRight size={16} />
+                Browse the glossary <ArrowRight size={16} />
               </Link>
             </section>
             <div className="commons-info-columns commons-info-band">
